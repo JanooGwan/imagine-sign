@@ -160,7 +160,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
   return <main className={'notebook ' + (step === 'input' ? 'entry' : 'view')} lang={locale}>
     <Binding />
     <header>
-      <div className="brand">INKY</div>
+      <div className="brand">SignPen</div>
       <div className="language">
         {(['ko', 'en'] as const).map(value =>
           <button key={value} type="button" aria-pressed={locale === value}
@@ -250,6 +250,6 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
       <button className="link change" onClick={() => history.back()}>{text.change}<Underline /></button>
     </section>
     {step === 'save' && vector &&
-      <SaveDialog text={text} vector={vector} filename={`inky-${mode}-0${index + 1}`} close={() => history.back()} />}
+      <SaveDialog text={text} vector={vector} filename={`signpen-${mode}-0${index + 1}`} close={() => history.back()} />}
   </main>
 }

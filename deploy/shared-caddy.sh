@@ -93,7 +93,7 @@ echo 'Meetly HTTPS 200'
 for _ in {1..30}; do
     if ! healthy "$primary"; then wait_for_meetly; fi
     if healthy "$preview" && curl -q --noproxy '*' -fsS --max-time 4 \
-        --resolve "$preview:443:127.0.0.1" "https://$preview/ko/" | grep -F '<title>INKY</title>' >/dev/null; then
+        --resolve "$preview:443:127.0.0.1" "https://$preview/ko/" | grep -F '<title>SignPen</title>' >/dev/null; then
         healthy "$primary"
         trap - EXIT INT TERM HUP
         echo 'SignPen HTTPS 200 and Korean page OK'

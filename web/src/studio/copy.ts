@@ -1,6 +1,6 @@
 export const copy = {
   ko: {
-    title: 'INKY · 나만의 싸인',
+    title: 'SignPen · 나만의 싸인',
     question: ['어떤 이름으로', '싸인을 만들까요?'],
     sample: '김하늘', example: '싸인 예시', signature: '나만의 싸인',
     script: '필기체', design: '디자인', ai: 'AI', mode: '싸인 방식',
@@ -18,7 +18,7 @@ export const copy = {
     failed: '저장하지 못했어요. 다시 시도해 주세요.',
   },
   en: {
-    title: 'INKY · Your Signature',
+    title: 'SignPen · Your Signature',
     question: ['WHAT NAME SHOULD', 'I SIGN FOR YOU?'],
     sample: 'Luna Kim', example: 'EXAMPLE SIGNATURE', signature: 'YOUR SIGNATURE',
     script: 'SCRIPT', design: 'DESIGN', ai: 'AI', mode: 'Signature style',

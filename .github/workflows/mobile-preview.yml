@@ -1,4 +1,4 @@
-name: INKY mobile preview
+name: SignPen mobile preview
 on:
   push:
     branches-ignore: [main]
@@ -34,7 +34,7 @@ jobs:
       - run: bash deploy/package-preview.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: inky-mobile-preview
+          name: signpen-mobile-preview
           path: preview/
           retention-days: 30
           if-no-files-found: error

@@ -1,4 +1,4 @@
-# imagine-sign · INKY
+# imagine-sign · SignPen
 
 이름을 입력하고 **만들기** 또는 Enter를 누르면 필기체와 디자인 싸인을 각각 세 장씩 비교할 수 있습니다. 화살표, 방향키 또는 스와이프로 넘기고 **저장하기**에서 투명 PNG(긴 변 2048px)나 윤곽선 SVG를 선택하세요. 다운로드가 차단되면 **이미지 열기**를 사용하세요.
 
@@ -60,4 +60,4 @@ docker run --rm -p 127.0.0.1:3100:8080 inky:ci
 ## 테스트 배포와 상태 확인
 
 - [모바일 웹 미리보기](docs/mobile-preview.md)는 Chromium과 WebKit 검사 후 커밋별 ZIP을 만든다. main은 수동 실행한다.
-- [상태 확인](.github/workflows/uptime.yml)은 매시 7분, 22분, 37분, 52분에 Meetly와 SignPen을 검사한다. INKY_PUBLIC_URL 변수로 SignPen HTTPS 주소를 바꾸거나 INKY_UPTIME_ENABLED를 false로 설정해 예약 검사를 끌 수 있다.
+- [상태 확인](.github/workflows/uptime.yml)은 매시 7분, 22분, 37분, 52분에 Meetly와 SignPen을 검사한다. SignPen_PUBLIC_URL 변수로 SignPen HTTPS 주소를 바꾸거나 SignPen_UPTIME_ENABLED를 false로 설정해 예약 검사를 끌 수 있다.

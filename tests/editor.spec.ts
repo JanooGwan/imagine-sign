@@ -95,7 +95,7 @@ test('a multiline clipboard paste preserves the name and its existing signature'
   await expect(page.getByRole('alert')).toContainText('줄바꿈')
 
   await button(page, '저장하기').click()
-  const svg = await download(page, 'inky-script-01.svg')
+  const svg = await download(page, 'signpen-script-01.svg')
   expect(Array.from(svg.toString().matchAll(/ d="([^"]+)"/g), match => match[1])).toEqual(original)
   await page.keyboard.press('Escape')
 
@@ -162,7 +162,7 @@ test('Hangul composition, language and spread changes preserve the second design
   await expect(input).toHaveValue('김하늘')
   await button(page, 'SAVE').click()
   await expect(page.getByRole('dialog')).toContainText('Refreshing clears')
-  const svg = await download(page, 'inky-design-02.svg')
+  const svg = await download(page, 'signpen-design-02.svg')
   expect(Array.from(svg.toString().matchAll(/ d="([^"]+)"/g), match => match[1])).toEqual(second)
   expect(leaks).toEqual([])
   expect(await page.evaluate(async () => [
@@ -190,7 +190,7 @@ test('first script and third design reopen offline as paths and transparent ink'
   await button(page, 'SCRIPT').click()
   expect(await outlines(page)).toEqual(first)
   await button(page, 'SAVE').press('Enter')
-  const svg = await download(page, 'inky-script-01.svg')
+  const svg = await download(page, 'signpen-script-01.svg')
   await page.keyboard.press('Escape')
   await expect(button(page, 'SAVE')).toBeFocused()
   await button(page, 'DESIGN').click()
@@ -199,7 +199,7 @@ test('first script and third design reopen offline as paths and transparent ink'
   await checkContrast(page)
   await button(page, 'SAVE').click()
   await checkContrast(page)
-  const png = await download(page, 'inky-design-03.png')
+  const png = await download(page, 'signpen-design-03.png')
 
   const viewer = await browser.newPage({ offline: true })
   await viewer.goto('data:image/svg+xml;base64,' + svg.toString('base64'))

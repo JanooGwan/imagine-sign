@@ -103,8 +103,8 @@ svg { display: block; pointer-events: none }
 .brand {
   top: 6%;
   left: 8.6%;
-  font-size: 2.48cqw;
-  letter-spacing: .32em;
+  font: 600 3.1cqw/1 Caveat, cursive;
+  letter-spacing: -.035em;
   rotate: -3deg;
 }
 .language { left: 92%; top: 5.7%; display: flex; align-items: center; gap: 1.4cqw; font-size: 1.95cqw }
@@ -247,7 +247,7 @@ dialog p { margin: 12px 0; text-wrap: balance; word-break: keep-all }
   }
   .notebook::before { border-radius: inherit; clip-path: none }
   .binding, .notebook::after, .view .entry-only, .entry .result, .result h2 { display: none }
-  .brand { left: 18%; top: 8.5%; font-size: 7.4cqw; letter-spacing: .24em }
+  .brand { left: 18%; top: 8.5%; font-size: 8.8cqw }
   .language { left: 82%; top: 8.6%; font-size: 5.5cqw; gap: 1.5cqw }
   .language button { width: 9cqw }
   .mascot { left: 50.6%; top: 11%; width: 24cqw }
