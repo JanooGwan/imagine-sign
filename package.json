@@ -1,0 +1,19 @@
+{
+  "name": "inky",
+  "private": true,
+  "type": "module",
+  "workspaces": ["shared", "web", "api"],
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
