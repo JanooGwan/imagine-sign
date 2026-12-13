@@ -20,7 +20,12 @@
   --muted: #70665a;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='230'%3E%3Cfilter id='paper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.48 .66' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23paper)' opacity='.19' d='M0 0H230V230H0z'/%3E%3C/svg%3E");
   color: var(--ink);
-  background: #090909;
+  --grid-line: #4b695316;
+  background:
+    var(--grain),
+    linear-gradient(var(--grid-line) 1px, transparent 1px) center / 28px 28px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) center / 28px 28px,
+    radial-gradient(ellipse at 32% 10%, #dbe4d6, #afc2b4) #c6d4c6;
   font: 400 100%/1.15 Gaegu, NanumPen, cursive;
 }
 
@@ -61,7 +66,13 @@ svg { display: block; pointer-events: none }
   --left: 27%;
   --right: 73%;
 }
-.binding { position: absolute; inset: 0; width: 100%; z-index: -3 }
+.binding {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  z-index: -3;
+  filter: drop-shadow(0 3px 3px #44332225) drop-shadow(3px 15px 16px #36291426);
+}
 .paper { fill: var(--paper) }
 .notebook::before {
   content: '';
@@ -229,6 +240,7 @@ dialog p { margin: 12px 0; text-wrap: balance; word-break: keep-all }
     aspect-ratio: 470 / 968;
     background: var(--paper);
     border-radius: 10.7% / 5.2%;
+    box-shadow: 0 2px 4px #3828111f, 0 9px 24px #38281121;
     overflow: hidden;
     --left: 50%;
     --right: 50%;
