@@ -41,7 +41,7 @@ M1에서는 AI와 광고를 제공하지 않습니다. 이름과 작품은 브�
 
 - PR에서는 배포 권한을 사용하지 않는다. `main` 푸시가 검증을 통과하면 같은 이미지를 `ghcr.io/janoogwan/imagine-sign:<전체 커밋 SHA>`로 게시한다. 게시 작업에서만 GitHub가 발급한 임시 토큰에 패키지 쓰기를 허용한다.
 - [Render Blueprint](render.yaml)를 별도로 연결하면 `main` 검사가 통과했을 때 정적 사이트를 자동 배포한다. 데이터베이스나 별도 API 서버는 필요하지 않다.
-- Azure VM에서는 게시된 이미지를 별도 Compose 프로젝트로 실행할 수 있다. 아래 예시는 로컬 확인용이다. 운영 도메인, 리버스 프록시, 서버 자동 갱신은 따로 설정한다.
+- Azure VM에서 [공용 Caddy 전환](deploy/shared-caddy.md) 후 [서버 자동 배포·모니터링·복구](deploy/azure-vm.md)를 설치한다. 아래 예시는 로컬 확인용이다.
 
 ```sh
 npm ci
@@ -60,4 +60,4 @@ docker run --rm -p 127.0.0.1:3100:8080 inky:ci
 ## 테스트 배포와 상태 확인
 
 - [모바일 웹 미리보기](docs/mobile-preview.md)는 Chromium과 WebKit 검사 후 커밋별 ZIP을 만든다. main은 수동 실행한다.
-- [상태 확인](.github/workflows/uptime.yml)은 운영 주소가 정해진 뒤 Actions 저장소 변수 `INKY_PUBLIC_URL`에 경로가 없는 HTTPS 주소를 넣고 수동으로 확인한다. `INKY_UPTIME_ENABLED`를 `true`로 설정하면 매시 7분과 37분에 한국어·영어 페이지를 점검한다.
+- [상태 확인](.github/workflows/uptime.yml)은 매시 7분, 22분, 37분, 52분에 Meetly와 SignPen을 검사한다. INKY_PUBLIC_URL 변수로 SignPen HTTPS 주소를 바꾸거나 INKY_UPTIME_ENABLED를 false로 설정해 예약 검사를 끌 수 있다.
