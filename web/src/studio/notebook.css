@@ -257,8 +257,7 @@ dialog p { margin: 12px 0; text-wrap: balance; word-break: keep-all }
   :lang(en) .modes button { font-size: 5.4cqw }
   .modes svg:first-child { width: 18cqw }
   .modes .underline { height: 3.2cqw }
-  .entry .modes .underline { display: none }
-  .entry .modes button[aria-pressed=true]:not(:first-child) .underline { display: block }
+  .entry .modes[data-chosen=false] .underline { display: none }
   .view .modes { top: 26% }
   .view .modes svg:first-child { width: 16.5cqw }
   .view .modes button { font-size: 6cqw; gap: .5cqw }

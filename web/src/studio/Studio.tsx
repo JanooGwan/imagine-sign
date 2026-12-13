@@ -60,6 +60,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
   const [state, dispatch] = useReducer(reduce, initialLocale, initialState)
   const { raw, locale, mode, status, step, works } = state
   const text = copy[locale]
+  const [modeChosen, setModeChosen] = useState(false)
   const ai = mode === 'ai'
   const index = ai ? 0 : state.indices[mode]
   const vector = ai ? undefined : works?.[mode][index]
@@ -138,13 +139,18 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
     }
   }
 
+  function chooseMode(mode: typeof state.mode) {
+    setModeChosen(true)
+    dispatch({ type: 'mode', mode })
+  }
+
   function move(delta: 1 | -1) {
     dispatch({ type: 'move', delta })
   }
 
   const unavailable = <div className="unavailable">
     <p role="status">{text.unavailable}</p>
-    <button type="button" className="link" onClick={() => dispatch({ type: 'mode', mode: 'script' })}>
+    <button type="button" className="link" onClick={() => chooseMode('script')}>
       {text.back}<Underline />
     </button>
   </div>
@@ -182,10 +188,10 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
         </div>
         {invalid && <p id="error" role="alert">{text.invalid}</p>}
       </div>
-      <div className="modes" role="group" aria-label={text.mode}>
+      <div className="modes" data-chosen={modeChosen} role="group" aria-label={text.mode}>
         {(['script', 'design', 'ai'] as const).map(value =>
           <button type="button" key={value} aria-pressed={value === mode}
-            onClick={() => dispatch({ type: 'mode', mode: value })}>
+            onClick={() => chooseMode(value)}>
             <Symbol mode={value} />{text[value]}
             {value === mode && <Underline double />}
           </button>)}
