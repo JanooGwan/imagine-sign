@@ -46,3 +46,16 @@ it('keeps the adjoining crossbars of Dancing Script tt together on the rising ba
   const right = transformedPoint(1, 303, -320)
   expect(Math.hypot(left.x - right.x, left.y - right.y)).toBeLessThan(2)
 })
+
+it('varies pen rhythm between repeated syllables while keeping a reproducible result', () => {
+  const group = script('라라라', faces)
+  expect(group).toEqual(script('라라라', faces))
+  const heights = (v: Vector) => v.d.slice(0, 3).map(path => {
+    const { minY, maxY } = new SVGPathData(path).getBounds()
+    return maxY - minY
+  })
+  for (const v of group) expect(new Set(heights(v).map(Math.round)).size).toBeGreaterThan(1)
+  const [hero, , cute] = design(group)
+  expect(heights(hero)[0]).toBeGreaterThan(heights(hero)[1] * 1.25)
+  expect(cute.d.at(-1)?.match(/C/g)?.length).toBeGreaterThanOrEqual(6)
+})

@@ -34,7 +34,7 @@ function join(left: SVGPathData, right: SVGPathData) {
 
 function flourish(style: Index, { minX, maxX, maxY }: Bounds, last: SVGPathData) {
   const width = maxX - minX
-  const bottom = maxY + 98
+  const bottom = maxY + 74
   if (style === 0) {
     // Sweep from a low entry to a fine returning hairline.
     return `M${minX - 80} ${bottom + 195}
@@ -45,23 +45,33 @@ function flourish(style: Index, { minX, maxX, maxY }: Bounds, last: SVGPathData)
   }
   const { x, y } = anchor(last, true, style === 2)
   if (style === 1) {
-    const sweep = Math.min(3400, width * 1.04 + 45)
+    const sweep = Math.min(4800, width * 1.04 + 45)
     return `M${x - 6} ${y}
       C${x + 95} ${y + 25} ${maxX + 695} ${y - 480} ${maxX + 468} ${y - 402}
       C${maxX + 55} ${y - 310} ${maxX + 430} ${bottom - 6} ${maxX - sweep} ${bottom + 258}
       C${maxX + 335} ${bottom - 83} ${maxX + 12} ${y - 295} ${maxX + 452} ${y - 431}
       C${maxX + 795} ${y - 565} ${x + 120} ${y + 95} ${x - 6} ${y}Z`
   }
-  const reach = Math.min(1240, width * 0.7 + 150)
-  const turn = maxX - reach
-  return `M${x - 6} ${y}
-    C${maxX + 170} ${y - 54} ${maxX + 312} ${y - 42} ${maxX + 152} ${bottom - 95}
-    C${maxX + 60} ${bottom - 15} ${turn + reach * .4} ${bottom + 24} ${turn} ${bottom + 140}
-    C${turn + reach * .42} ${bottom - 32} ${maxX + 25} ${bottom - 44} ${maxX + 132} ${bottom - 115}
-    C${maxX + 260} ${y - 30} ${maxX + 175} ${y - 23} ${x - 6} ${y + 15}Z
-    M${turn + reach * .22} ${bottom + 204}
-    Q${maxX} ${bottom + 36} ${maxX + 136} ${bottom + 77}
-    Q${maxX - 25} ${bottom + 87} ${turn + reach * .22} ${bottom + 204}Z`
+  // Draw a pressure-tapered heart from the terminal stroke. Base the
+  // scale on the last letter, not the total name length.
+  const bounds = last.getBounds()
+  const unit = Math.max(0.65, Math.min(1.12, (bounds.maxY - bounds.minY) / 620))
+  const size = 360 * unit
+  const pointX = maxX + size * .54
+  const pointY = Math.min(bottom, y + size * .45)
+  const heart = new SVGPathData(`M0 0
+    C-16 -41 -89 -79 -54 -106 C-34 -120 -15 -100 -10 -75
+    C0 -124 60 -151 54 -103 C50 -73 20 -27 0 0
+    C18 -38 45 -78 46 -103 C44 -136 3 -111 -10 -56
+    C-20 -88 -38 -108 -51 -99 C-75 -79 -12 -39 0 0Z`)
+    .scale(size / 100).translate(pointX, pointY).encode()
+  const left = Math.max(minX - 24, pointX - 3600)
+  return `M${x - 4} ${y}
+    Q${maxX + 30} ${y - 52} ${pointX} ${pointY}
+    Q${maxX + 15} ${y - 15} ${x - 4} ${y + 12}Z
+    ${heart} M${pointX} ${pointY}
+    C${pointX + 35} ${bottom + 162} ${left + 270} ${bottom - 56} ${left} ${bottom + 180}
+    C${left + 160} ${bottom - 101} ${pointX + 30} ${bottom + 94} ${pointX} ${pointY}Z`
 }
 
 function rise(glyphs: SVGPathData[]) {
@@ -75,10 +85,11 @@ function rise(glyphs: SVGPathData[]) {
     glyph.translate(-shift, 0)
   }
 
-  // A common affine transform raises the full baseline by .14em without
+  // A common affine transform raises the full baseline with a capped slope without
   // separating adjacent pen strokes, even in a two-letter name.
   const { minX, maxX } = new SVGPathData(glyphs.flatMap(glyph => glyph.commands)).getBounds()
-  const slope = glyphs.length === 1 ? 0 : -SCRIPT_EM * .14 / (maxX - minX)
+  const rise = Math.min(SCRIPT_EM * .62, (maxX - minX) * .21)
+  const slope = glyphs.length === 1 ? 0 : -rise / (maxX - minX)
   for (const glyph of glyphs) glyph.matrix(1, slope, -.24, 1, 0, -minX * slope)
 }
 
@@ -89,10 +100,12 @@ function compose({ d }: Vector, style: Index): Vector {
   if (style === 1) rise(glyphs)
   for (const [i, glyph] of glyphs.entries()) {
     if (style === 0) {
-      const scale = i === 0 ? 1.12 : 1
-      glyph.matrix(scale, 0, -skew * scale, scale, i === 0 ? -initial.maxX * .12 : 0, 0)
+      // Grow the initial outwards from its exit, then lift the tail of the name.
+      const scale = i === 0 ? 1.48 : 1
+      const lift = Math.min(175, (glyph.getBounds().minX - initial.minX) * .075)
+      glyph.matrix(scale, 0, -skew, scale, -initial.maxX * (scale - 1), -lift)
     } else if (style === 2) {
-      glyph.matrix(.92, 0, -skew, 1, 0, 0)
+      glyph.matrix(.90, 0, -skew, 1, 0, -36 * Math.sin(i * 1.8))
     }
     glyph.round(100)
   }
