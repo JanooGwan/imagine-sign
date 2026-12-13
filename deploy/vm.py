@@ -18,6 +18,10 @@ MEETLY, SIGNPEN = "meetly.r-e.kr", "signpen.r-e.kr"
 STATE = Path("/var/lib/signpen/state.json")
 PROGRAM = Path("/usr/local/lib/signpen/vm.py")
 LABEL = "ink.signpen.release"
+CONFIG_DIR = Path("/etc/signpen/ai")
+QUOTA_DIR = Path("/var/lib/signpen/quota")
+LIVE_MOUNTS = ("--mount", f"type=bind,src={CONFIG_DIR},dst=/run/signpen,readonly",
+               "--mount", f"type=bind,src={QUOTA_DIR},dst=/data")
 
 
 def cmd(*args, timeout=20):
@@ -175,6 +179,7 @@ def release(container):
 
 def launch(name, port, sha, image):
     return docker("run", "-d", "--pull", "never", "--name", name,
+                  *(LIVE_MOUNTS if name == LIVE else ()),
                   "--label", f"{LABEL}={sha}", "-p", f"127.0.0.1:{port}:8080",
                   "--restart", "unless-stopped" if name == LIVE else "no",
                   "--cpus", "0.25", "--memory", "64m", "--memory-swap", "64m",
@@ -334,11 +339,30 @@ WantedBy=timers.target
 """
 
 
+def prepare_storage():
+    # Root-only parents isolate these UID-mapped directories from local users.
+    # Mount the directory, so atomic editor replacements of .env are visible.
+    for directory in (CONFIG_DIR, QUOTA_DIR):
+        directory.parent.mkdir(mode=0o700, exist_ok=True)
+        directory.mkdir(mode=0o700, exist_ok=True)
+    os.chown(CONFIG_DIR, 0, 65532)
+    CONFIG_DIR.chmod(0o750)
+    settings = CONFIG_DIR / ".env"
+    if not settings.exists():
+        with settings.open("x") as file:
+            file.write("OPENAI_API_KEY=\n")
+    os.chown(settings, 0, 65532)
+    settings.chmod(0o640)
+    os.chown(QUOTA_DIR, 65532, 65532)
+    QUOTA_DIR.chmod(0o700)
+
+
 def install():
     if monitor():
         raise RuntimeError("Check 'monitor' before installing")
     if docker("port", LIVE, "8080/tcp") != "127.0.0.1:3100":
         raise RuntimeError("Unexpected SignPen container")
+    prepare_storage()
     PROGRAM.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
     source = Path(__file__).read_bytes()
     tmp = PROGRAM.with_suffix(".new")

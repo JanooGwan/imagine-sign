@@ -13,6 +13,7 @@ def check(image):
     prefix = "signpen-test-" + uuid4().hex[:10]
     vm.LIVE, vm.PREVIOUS, vm.STAGE = [prefix + x for x in ("-live", "-old", "-stage")]
     vm.STATE = Path(tmp) / "state"
+    vm.LIVE_MOUNTS = ()  # Never read production secrets in CI.
     original = vm.docker("image", "inspect", "-f", "{{.Id}}", image)
     route = vm.probe
     def local(host, public=False):

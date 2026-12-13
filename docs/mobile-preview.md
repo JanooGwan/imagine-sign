@@ -16,10 +16,10 @@ gh workflow run mobile-preview.yml --ref main
 
 ```sh
 gh run view "$RUN_ID" --json headSha,conclusion,url
-gh run download "$RUN_ID" -n inky-mobile-preview -D "preview-$RUN_ID"
+gh run download "$RUN_ID" -n signpen-mobile-preview -D "preview-$RUN_ID"
 cd "preview-$RUN_ID"
 sha256sum -c SHA256SUMS
-unzip -tq inky-web-*.zip
+unzip -tq signpen-web-*.zip
 ```
 
 ## 로컬에서 확인

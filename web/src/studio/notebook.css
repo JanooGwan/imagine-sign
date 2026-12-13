@@ -103,8 +103,8 @@ svg { display: block; pointer-events: none }
 .brand {
   top: 6%;
   left: 8.6%;
-  font-size: 2.48cqw;
-  letter-spacing: .32em;
+  font: 600 3.1cqw/1 Caveat, cursive;
+  letter-spacing: -.035em;
   rotate: -3deg;
 }
 .language { left: 92%; top: 5.7%; display: flex; align-items: center; gap: 1.4cqw; font-size: 1.95cqw }
@@ -247,7 +247,7 @@ dialog p { margin: 12px 0; text-wrap: balance; word-break: keep-all }
   }
   .notebook::before { border-radius: inherit; clip-path: none }
   .binding, .notebook::after, .view .entry-only, .entry .result, .result h2 { display: none }
-  .brand { left: 18%; top: 8.5%; font-size: 7.4cqw; letter-spacing: .24em }
+  .brand { left: 18%; top: 8.5%; font-size: 8.8cqw }
   .language { left: 82%; top: 8.6%; font-size: 5.5cqw; gap: 1.5cqw }
   .language button { width: 9cqw }
   .mascot { left: 50.6%; top: 11%; width: 24cqw }
@@ -295,4 +295,37 @@ dialog p { margin: 12px 0; text-wrap: balance; word-break: keep-all }
   .modes button:hover svg:first-child { rotate: -6deg; scale: 1.07 }
   .carousel > svg { animation: ink .2s ease-out }
   @keyframes ink { from { opacity: .4 } }
+}
+
+.ai-control {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  left: var(--left);
+  top: 82%;
+  font-size: 2.6cqw;
+  white-space: nowrap;
+}
+.ai-control p { margin-top: .5em; color: var(--muted); font-size: .76em }
+.ai-preview { width: 100%; height: 100%; display: grid; place-items: center }
+.ai-preview svg, .ai-image { width: 100%; height: 100%; object-fit: contain; min-height: 0 }
+.ai-preview svg { color: #4e473f; width: 84% }
+.ai-preview p { font-size: .85em; position: absolute; top: 100%; width: 94%; text-wrap: balance }
+.ai-preview p:only-child { top: 50%; transform: translateY(-50%) }
+.ai-options { width: min(92vw, 440px); padding: 24px 18px 15px }
+.ai-options h2 { font-size: 1.35em }
+.ai-options .notice { font: 15px/1.55 system-ui, sans-serif; text-wrap: pretty }
+.ai-options summary { font: 14px/1.5 system-ui, sans-serif; cursor: pointer; text-decoration: underline; padding: 12px 0 }
+.swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 18px 0 }
+.swatches button { font-size: clamp(17px,5vw,21px); padding: 7px 0; border: 1px dashed #948776; border-radius: 16px 12px }
+.swatches button[aria-pressed=true] { background: #d3dfce; border: 2px solid #425844 }
+.swatches svg { width: 76%; margin: 0 auto 6px }
+.confirm-ai { display: block; margin: 10px auto 0; padding: 9px 20px; border-radius: 45px 40px; background: #29392f; color: var(--paper) }
+.confirm-ai:disabled { background: #dbd6ce; color: #534a40 }
+@media (width < 960px) {
+  .ai-control { top: 66%; font-size: 8cqw }
+  .view .ai-control { top: 64.5%; font-size: 6cqw; z-index: 1 }
+  .view .ai-control p { display: none }
+  .view .result:has(.ai-preview) .carousel { top: 45%; height: 20%; width: 90% }
+  .view .result:has(.ai-preview) .save { top: 78% }
+  .view .ai-preview p { font-size: 4.6cqw; width: 100% }
 }

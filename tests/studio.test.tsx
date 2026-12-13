@@ -32,6 +32,8 @@ it('submits exactly once with the final Hangul syllable after composition', asyn
   const generate = vi.spyOn(ink, 'script')
   render(<Studio initialLocale="ko" />)
   expect(input().value).toBe('')
+  expect(document.title).toContain('SignPen')
+  expect(screen.getByText('SignPen')).toBeTruthy()
   expect(button('저장하기').disabled).toBe(true)
   fireEvent.compositionStart(input())
   type('김하느')
@@ -46,7 +48,8 @@ it('submits exactly once with the final Hangul syllable after composition', asyn
   expect(screen.getByRole('status').textContent).toContain('1 / 3')
 })
 
-it('rejects invalid input in place and retains the name when leaving unavailable AI', () => {
+it('rejects invalid input in place and retains the name when leaving unavailable AI', async () => {
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 503 }))
   render(<Studio initialLocale="en" />)
   type('A--B')
   fireEvent.click(button('CREATE'))
@@ -55,7 +58,7 @@ it('rejects invalid input in place and retains the name when leaving unavailable
   expect(input().value).toBe('A--B')
   type('A-B')
   fireEvent.click(button('AI'))
-  expect(screen.getByRole('status').textContent).toMatch(/unavailable/i)
+  await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/unavailable/i))
   fireEvent.click(button('BACK TO SCRIPT'))
   expect(input().value).toBe('A-B')
   expect(button('SCRIPT').getAttribute('aria-pressed')).toBe('true')
@@ -132,7 +135,7 @@ it('exports the visible vector under a generic filename with a separate open ges
   fireEvent.click(button('SAVE'))
   expect(screen.getByRole('dialog').textContent).toMatch(/refresh/i)
   fireEvent.click(button('SVG'))
-  expect(save).toHaveBeenCalledWith(expect.any(Blob), 'inky-script-03.svg')
+  expect(save).toHaveBeenCalledWith(expect.any(Blob), 'signpen-script-03.svg')
   expect(open).not.toHaveBeenCalled()
   fireEvent.click(button('OPEN IMAGE'))
   expect(open).toHaveBeenCalledWith(save.mock.calls[0][0])

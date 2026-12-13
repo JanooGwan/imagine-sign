@@ -30,3 +30,5 @@ GoogleService-Info.plist
 __pycache__/
 /preview/
 /preview-*/
+!/.env.example
+.signpen-quota.json*

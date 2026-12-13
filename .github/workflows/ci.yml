@@ -42,7 +42,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: inky-image
+          name: signpen-image
           path: ${{ runner.temp }}/inky.tar
           retention-days: 1
           if-no-files-found: error
@@ -59,7 +59,7 @@ jobs:
       - name: Download verified image
         uses: actions/download-artifact@v4
         with:
-          name: inky-image
+          name: signpen-image
           path: ${{ runner.temp }}
 
       - name: Publish image

@@ -94,12 +94,12 @@ it('downloads the original Blob under the requested filename and releases its UR
   const download = downloadStub()
   const file = new Blob(['original PNG'], { type: 'image/png' })
 
-  save(file, 'inky-ai.png')
+  save(file, 'signpen-ai.png')
 
   expect(download.createObjectURL).toHaveBeenCalledWith(file)
   expect(download.activated).toHaveLength(1)
   expect(download.activated[0].href).toBe('blob:https://inky.test/image')
-  expect(download.activated[0].download).toBe('inky-ai.png')
+  expect(download.activated[0].download).toBe('signpen-ai.png')
   expect(download.activated[0].isConnected).toBe(false)
   expect(download.revokeObjectURL).not.toHaveBeenCalled()
   vi.runAllTimers()
@@ -124,7 +124,7 @@ it('offers image opening automatically when the browser has no download support'
     .mockReturnValue(undefined as unknown as string)
   const download = downloadStub()
 
-  save(new Blob(['original PNG'], { type: 'image/png' }), 'inky-ai.png')
+  save(new Blob(['original PNG'], { type: 'image/png' }), 'signpen-ai.png')
 
   expect(download.activated).toHaveLength(1)
   expect(download.activated[0].target).toBe('_blank')

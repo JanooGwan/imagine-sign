@@ -1,4 +1,4 @@
-import type { Trio, Vector } from '@inky/shared/types'
+import type { Index, Trio, Vector } from '@inky/shared/types'
 import { create, type Font } from 'fontkit'
 
 type FacePair = { korean: Font; latin: Font }
@@ -46,7 +46,7 @@ export function loadFaces(): Promise<FaceSet> {
   return pendingFaces
 }
 
-function shape(runs: string[], faces: FacePair): Vector {
+function shape(runs: string[], faces: FacePair, style: Index): Vector {
   const d: string[] = []
   let x = 0
   let y = 0
@@ -72,8 +72,14 @@ function shape(runs: string[], faces: FacePair): Vector {
         throw new Error('GLYPH_MISSING')
       }
       if (outline.commands.length > 0) {
-        // Lay out on a shared baseline and invert the font's Y-up coordinates for SVG.
-        const path = outline.transform(scale, 0, 0, -scale, x + xOffset * scale, y - yOffset * scale)
+        // Hangul blocks have independent strokes. Keep a single pen angle across
+        // each connected Latin run so the font's ligatures and joins stay intact.
+        const beat = Math.sin(index * 2.31 + glyph.id * 0.37 + style)
+        const slant = isHangul ? [0.14, 0.08, -0.035][style] + beat * .035 : [.045, 0, .09][style]
+        const height = isHangul ? 1 + beat * .056 : 1
+        const lift = isHangul ? beat * 24 : 0
+        const path = outline.transform(scale, 0, slant * scale, -scale * height,
+          x + xOffset * scale, y - yOffset * scale - lift)
         const bounds = path.bbox
         d.push(path.toSVG())
         minX = Math.min(minX, bounds.minX)
@@ -81,7 +87,7 @@ function shape(runs: string[], faces: FacePair): Vector {
         maxX = Math.max(maxX, bounds.maxX)
         maxY = Math.max(maxY, bounds.maxY)
       }
-      x += xAdvance * scale
+      x += xAdvance * scale * (isHangul && index < glyphs.length - 1 ? [.93, .95, .98][style] : 1)
       y -= yAdvance * scale
     }
   }
@@ -96,5 +102,5 @@ function shape(runs: string[], faces: FacePair): Vector {
 
 export function script(name: string, [first, second, third]: FaceSet): Trio {
   const runs = name.match(/[가-힣]+|[^가-힣]+/gu) ?? []
-  return [shape(runs, first), shape(runs, second), shape(runs, third)]
+  return [shape(runs, first, 0), shape(runs, second, 1), shape(runs, third, 2)]
 }
