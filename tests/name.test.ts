@@ -5,6 +5,15 @@ test('normalizes consecutive ASCII spaces and a curly apostrophe', () => {
   expect(normalizeName(' 김   O’Neil ')).toBe("김 O'Neil")
 })
 
+test('normalizes a long run of internal ASCII spaces promptly', () => {
+  const raw = `   Kim${' '.repeat(100_000)}Luna   `
+  const start = performance.now()
+
+  expect(normalizeName(raw)).toBe('Kim Luna')
+  // Leave ample headroom for CI while catching a quadratic scan.
+  expect(performance.now() - start).toBeLessThan(1_000)
+})
+
 test('composes a decomposed Hangul syllable', () => {
   expect(normalizeName('김')).toBe('김')
 })

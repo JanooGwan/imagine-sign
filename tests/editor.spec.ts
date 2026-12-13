@@ -75,6 +75,38 @@ const outlines = (page: Page) => page.getByRole('img').locator('path').evaluateA
   paths => paths.map(path => path.getAttribute('d')),
 )
 
+test('a multiline clipboard paste preserves the name and its existing signature', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Native paste needs Chromium clipboard permissions')
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await visit(page, 1440, 900)
+  const input = page.getByRole('textbox')
+  await input.fill('Luna Kim')
+  await input.press('Enter')
+  await expect(page.getByRole('status')).toHaveText('SCRIPT 1 / 3')
+  const original = await outlines(page)
+
+  await page.evaluate(() => navigator.clipboard.writeText('Min\r\nKim'))
+  await input.press('ControlOrMeta+a')
+  await input.press('ControlOrMeta+v')
+  await expect(input).toHaveValue('Luna Kim')
+  await expect(page.getByRole('alert')).toContainText('line breaks')
+  await expect(input).toHaveAccessibleDescription(/line breaks/)
+  await button(page, 'KO').click()
+  await expect(page.getByRole('alert')).toContainText('줄바꿈')
+
+  await button(page, '저장하기').click()
+  const svg = await download(page, 'inky-script-01.svg')
+  expect(Array.from(svg.toString().matchAll(/ d="([^"]+)"/g), match => match[1])).toEqual(original)
+  await page.keyboard.press('Escape')
+
+  await page.evaluate(() => navigator.clipboard.writeText('Min Kim'))
+  await input.press('ControlOrMeta+a')
+  await input.press('ControlOrMeta+v')
+  await expect(input).toHaveValue('Min Kim')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(button(page, '저장하기')).toBeDisabled()
+})
+
 test('Hangul composition, language and spread changes preserve the second design and privacy', async ({ page }) => {
   await visit(page, 390, 844, '/ko/')
   const origin = new URL(page.url()).origin

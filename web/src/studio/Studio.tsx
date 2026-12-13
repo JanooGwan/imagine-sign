@@ -61,10 +61,11 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
   const { raw, locale, mode, status, step, works } = state
   const text = copy[locale]
   const [modeChosen, setModeChosen] = useState(false)
+  const [rejectedPaste, setRejectedPaste] = useState(false)
   const ai = mode === 'ai'
   const index = ai ? 0 : state.indices[mode]
   const vector = ai ? undefined : works?.[mode][index]
-  const invalid = status === 'invalid'
+  const fieldError = rejectedPaste ? text.multilinePaste : status === 'invalid' ? text.invalid : undefined
   const input = useRef<HTMLInputElement>(null)
   const result = useRef<HTMLElement>(null)
   const saveButton = useRef<HTMLButtonElement>(null)
@@ -115,6 +116,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
 
   async function generate() {
     if (composing.current || ai) return
+    setRejectedPaste(false)
     const name = normalizeName(raw)
     if (!name) {
       dispatch({ type: 'invalid' })
@@ -175,10 +177,18 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
         <div className="field">
           <input ref={input} id="name" autoComplete="off" spellCheck={false} autoCapitalize="off"
             autoCorrect="off" value={raw} placeholder={text.sample}
-            aria-invalid={invalid} aria-describedby={invalid ? 'error' : undefined}
+            aria-invalid={!!fieldError} aria-describedby={fieldError ? 'error' : undefined}
             onCompositionStart={() => { composing.current = true }}
             onCompositionEnd={() => { composing.current = false }}
-            onChange={event => dispatch({ type: 'edit', raw: event.target.value })}
+            onPaste={event => {
+              const multiline = /[\r\n]/.test(event.clipboardData.getData('text/plain'))
+              if (multiline) event.preventDefault()
+              setRejectedPaste(multiline)
+            }}
+            onChange={event => {
+              setRejectedPaste(false)
+              dispatch({ type: 'edit', raw: event.target.value })
+            }}
             onKeyDown={event => {
               if (event.key !== 'Enter' || composing.current || event.nativeEvent.isComposing || event.keyCode === 229) return
               event.preventDefault()
@@ -186,7 +196,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
             }} />
           <Underline />
         </div>
-        {invalid && <p id="error" role="alert">{text.invalid}</p>}
+        {fieldError && <p id="error" role="alert">{fieldError}</p>}
       </div>
       <div className="modes" data-chosen={modeChosen} role="group" aria-label={text.mode}>
         {(['script', 'design', 'ai'] as const).map(value =>

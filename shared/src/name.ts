@@ -7,8 +7,8 @@ export function normalizeName(raw: string): string | null {
   const name = raw
     .normalize('NFC')
     .replaceAll('’', "'")
-    .replace(/^ +| +$/g, '')
     .replace(/ +/g, ' ')
+    .replace(/^ | $/g, '')
 
   return name.length <= 24 && namePattern.test(name) ? name : null
 }
