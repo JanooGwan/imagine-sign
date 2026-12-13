@@ -70,6 +70,7 @@ it('locks save during loading and discards results for edited names', async () =
   expect(button('SAVE').disabled).toBe(true)
   type('Kim')
   await act(async () => release(faces))
+  await waitFor(() => expect(history.state.step).toBe('input'))
   expect(button('SAVE').disabled).toBe(true)
   expect(screen.queryByRole('status')?.textContent).not.toContain('1 / 3')
 })
@@ -110,7 +111,7 @@ it('keeps each position across modes and languages, with scoped keyboard navigat
   fireEvent.click(button('CHANGE NAME'))
   expect(input().value).toBe('  김    Min ')
   expect(input().selectionEnd).toBe(input().value.length)
-  expect(input().selectionStart).toBe(0)
+  await waitFor(() => expect(input().selectionStart).toBe(0))
   type('렌')
   expect(button('SAVE').disabled).toBe(true)
 })
@@ -144,6 +145,7 @@ it('keeps the caret in place when typing into a previously submitted name', asyn
   await waitFor(() => expect(button('SAVE').disabled).toBe(false))
   input().focus()
   type('Luna K')
+  await waitFor(() => expect(history.state.step).toBe('input'))
   expect(input().selectionStart).toBe(6)
   expect(button('SAVE').disabled).toBe(true)
 })
@@ -155,4 +157,31 @@ it('restores the live locale even when an obsolete history entry falls back to i
   fireEvent.popState(window, { state: history.state })
   expect(location.pathname).toBe('/en/')
   expect(history.state).toEqual({ locale: 'en', step: 'input' })
+})
+
+it.each(['Change Name', 'direct edit'])('returns to the original input history entry via %s', async route => {
+  history.replaceState({ previous: true }, '', '/before/')
+  history.pushState(null, '', '/ko/')
+  const studio = render(<Studio initialLocale="ko" />)
+  type('Luna')
+  enter()
+  await waitFor(() => expect(button('저장하기').disabled).toBe(false))
+  fireEvent.click(button('EN'))
+  if (route === 'Change Name') {
+    fireEvent.click(button('CHANGE NAME'))
+    await waitFor(() => expect(input().selectionStart).toBe(0))
+    expect(input().selectionEnd).toBe(4)
+  } else {
+    input().focus()
+  }
+  type('Luna K')
+  await waitFor(() => expect(history.state).toEqual({ step: 'input', locale: 'en' }))
+  expect(input().selectionStart).toBe(6)
+  expect(location.pathname).toBe('/en/')
+  // jsdom models the preceding page in this same window, so detach the editor first.
+  studio.unmount()
+  const back = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }))
+  history.back()
+  await back
+  expect(location.pathname).toBe('/before/')
 })

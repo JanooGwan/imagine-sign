@@ -79,7 +79,11 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
   // A stale popstate may restore the current step under a different locale.
   useLayoutEffect(() => {
     const path = '/' + locale + '/'
-    if (location.pathname !== path || history.state?.step !== step || history.state?.locale !== locale) {
+    if (previous.current === 'result' && step === 'input' && history.state?.step === 'result') {
+      // Editing on the spread invalidates the result immediately. Reuse the input
+      // entry beneath it, just as the mobile Change Name action does.
+      history.back()
+    } else if (location.pathname !== path || history.state?.step !== step || history.state?.locale !== locale) {
       history.replaceState({ step, locale }, '', path)
     }
     if (step === previous.current) return
@@ -227,7 +231,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
       <button ref={saveButton} className="action save" disabled={!vector} onClick={() => go('save')}>
         <Seal />{text.save}
       </button>
-      <button className="link change" onClick={() => go('input')}>{text.change}<Underline /></button>
+      <button className="link change" onClick={() => history.back()}>{text.change}<Underline /></button>
     </section>
     {step === 'save' && vector &&
       <SaveDialog text={text} vector={vector} filename={`inky-${mode}-0${index + 1}`} close={() => history.back()} />}
