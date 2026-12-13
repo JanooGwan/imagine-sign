@@ -10,6 +10,7 @@
 | 계획·구현 검증 | 요청에 따라 Superpowers 플러그인의 계획, 테스트, 디버깅, 완료 전 검증 절차를 활용한다. |
 | 검토와 품질 확인 | gstack Core의 review, QA 등을 선택한다. 브라우저가 필요한 작업은 해당 환경을 먼저 확인한다. |
 | 한국어 문구 | humanize-korean으로 사용자에게 보이는 문구를 다듬는다. 실제 이름이나 작품은 입력하지 않는다. |
+| 모바일 미리보기 | [inky-preview](.agents/skills/inky-preview/SKILL.md)로 테스트용 웹 ZIP을 생성하고 검증한다. |
 | 커밋·PR | [GitHub 규칙](GITHUB.md)에 따라 작은 단위로 검증하고 커밋·푸시한다. [Copilot](.github/copilot-instructions.md)과 [CodeRabbit](.coderabbit.yaml)은 각각 앱 접근 권한이 필요하다. |
 
 ## 새 환경에서 로컬 스킬 복원
