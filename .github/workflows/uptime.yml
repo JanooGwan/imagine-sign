@@ -1,23 +1,22 @@
-name: INKY public health
+name: Meetly and SignPen public health
 on:
   workflow_dispatch:
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: '7,22,37,52 * * * *'
 
 permissions:
   contents: read
 
 jobs:
   health:
-    if: github.event_name == 'workflow_dispatch' || vars.INKY_UPTIME_ENABLED == 'true'
+    if: github.event_name == 'workflow_dispatch' || vars.INKY_UPTIME_ENABLED != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Check the public Korean and English pages
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check both public routes and SignPen assets
         env:
-          SITE: ${{ vars.INKY_PUBLIC_URL }}
-        run: |
-          [[ "$SITE" =~ ^https://[a-zA-Z0-9.-]+/?$ ]] || { echo "Set INKY_PUBLIC_URL to the HTTPS origin"; exit 1; }
-          for lang in ko en; do
-            curl -fsS --max-time 15 --retry 1 "${SITE%/}/$lang/" | grep -F '<title>INKY</title>'
-          done
+          INKY_PUBLIC_URL: ${{ vars.INKY_PUBLIC_URL }}
+        run: python3 deploy/vm.py public
