@@ -33,7 +33,7 @@ async function checkLayout(page: Page) {
   })).toEqual([])
 }
 
-test('layout keeps controls and validation separate across the fold and at 200% reflow', async ({ page }) => {
+test('layout keeps controls and validation separate across the fold and at simulated 200% reflow', async ({ page }) => {
   await visit(page, 360, 800)
   await page.getByRole('textbox').press('Enter')
   await expect(page.getByRole('alert')).toBeVisible()
@@ -77,25 +77,46 @@ const outlines = (page: Page) => page.getByRole('img').locator('path').evaluateA
 
 test('Hangul composition, language and spread changes preserve the second design and privacy', async ({ page }) => {
   await visit(page, 390, 844, '/ko/')
-  const name = '김하늘'
+  const origin = new URL(page.url()).origin
+  const assets = new Set([
+    '/src/ink/script.ts', '/src/ink/design.ts', '/fonts/manifest.json',
+    '/fonts/gaegu/Gaegu-Regular.ttf', '/fonts/nanumpenscript/NanumPenScript-Regular.ttf',
+    '/fonts/allura/Allura-Regular.ttf', '/fonts/nanumbrushscript/NanumBrushScript-Regular.ttf',
+    '/fonts/dancingscript/DancingScript[wght].ttf', '/fonts/singleday/SingleDay-Regular.ttf',
+    '/fonts/caveat/Caveat[wght].ttf',
+  ])
   const leaks: string[] = []
+  page.on('framenavigated', frame => {
+    if (frame === page.mainFrame() && ![origin + '/ko/', origin + '/en/'].includes(frame.url())) {
+      leaks.push('unexpected address')
+    }
+  })
   page.on('request', request => {
     const url = new URL(request.url())
     if (url.protocol === 'blob:') return
-    if (request.method() !== 'GET' || url.origin !== new URL(page.url()).origin ||
-        decodeURIComponent(url.href).includes(name) || url.pathname.startsWith('/api/')) leaks.push(url.pathname)
+    const asset = assets.has(decodeURIComponent(url.pathname)) && !url.search
+    const vite = /^\/node_modules\/\.vite\/deps\/(fontkit|svg-pathdata|chunk-[\w-]+)\.js$/.test(url.pathname)
+      && /^\?v=[a-f0-9]+$/.test(url.search)
+    if (request.method() !== 'GET' || url.origin !== origin || !(asset || vite)) leaks.push(request.resourceType())
   })
   const input = page.getByRole('textbox')
   await input.fill('김하')
   await input.dispatchEvent('compositionstart')
   await page.keyboard.insertText('늘')
   await input.press('Enter')
-  await expect(input).toHaveValue(name)
+  await expect(input).toHaveValue('김하늘')
   await input.dispatchEvent('compositionend', { data: '늘' })
   await input.press('Enter')
   await expect(page.getByRole('status')).toContainText('필기체 1 / 3')
   await button(page, '디자인').click()
-  await button(page, '다음').click()
+  // WebKit desktop does not expose the Touch constructor. Send the touch lists
+  // consumed by the carousel while keeping the normal DOM bubbling path.
+  await page.getByRole('img').evaluate(image => {
+    const start = { clientX: 290, clientY: 400 }
+    const end = { clientX: 100, clientY: 410 }
+    image.dispatchEvent(Object.assign(new Event('touchstart', { bubbles: true }), { touches: [start] }))
+    image.dispatchEvent(Object.assign(new Event('touchend', { bubbles: true }), { changedTouches: [end] }))
+  })
   await expect(page.getByRole('status')).toContainText('2 / 3')
   const second = await outlines(page)
   expect(second.length).toBeGreaterThan(0)
@@ -106,7 +127,7 @@ test('Hangul composition, language and spread changes preserve the second design
     await expect(page.getByRole('status')).toHaveText('DESIGN 2 / 3')
     await checkLayout(page)
   }
-  await expect(input).toHaveValue(name)
+  await expect(input).toHaveValue('김하늘')
   await button(page, 'SAVE').click()
   await expect(page.getByRole('dialog')).toContainText('Refreshing clears')
   const svg = await download(page, 'inky-design-02.svg')
@@ -114,7 +135,7 @@ test('Hangul composition, language and spread changes preserve the second design
   expect(leaks).toEqual([])
   expect(await page.evaluate(async () => [
     localStorage.length, sessionStorage.length, document.cookie, (await indexedDB.databases()).length,
-    (await caches.keys()).length, location.pathname, JSON.stringify(history.state).includes('김하늘'),
+    (await caches.keys()).length, location.pathname + location.search + location.hash, JSON.stringify(history.state).includes('김하늘'),
   ])).toEqual([0, 0, '', 0, 0, '/en/', false])
   await page.reload()
   await expect(input).toHaveValue('')
@@ -127,8 +148,11 @@ test('first script and third design reopen offline as paths and transparent ink'
   await page.keyboard.press('Enter')
   await expect(page.getByRole('status')).toHaveText('SCRIPT 1 / 3')
   await expect(page.getByRole('region')).toBeFocused()
+  await checkContrast(page)
   const first = await outlines(page)
   await button(page, 'DESIGN').click()
+  const preview = () => page.getByRole('img').evaluate(svg => new XMLSerializer().serializeToString(svg))
+  const otherDesign = await preview()
   await button(page, 'PREVIOUS').click()
   await expect(page.getByRole('status')).toHaveText('DESIGN 3 / 3')
   await button(page, 'SCRIPT').click()
@@ -139,7 +163,10 @@ test('first script and third design reopen offline as paths and transparent ink'
   await expect(button(page, 'SAVE')).toBeFocused()
   await button(page, 'DESIGN').click()
   await expect(page.getByRole('status')).toHaveText('DESIGN 3 / 3')
+  const selectedDesign = await preview()
+  await checkContrast(page)
   await button(page, 'SAVE').click()
+  await checkContrast(page)
   const png = await download(page, 'inky-design-03.png')
 
   const viewer = await browser.newPage({ offline: true })
@@ -147,7 +174,7 @@ test('first script and third design reopen offline as paths and transparent ink'
   expect(await viewer.evaluate(() => Array.from(document.querySelectorAll('svg *'), el =>
     el.localName === 'path' ? el.getAttribute('d') : el.localName))).toEqual(first)
   await viewer.goto('data:image/png;base64,' + png.toString('base64'))
-  const info = await viewer.locator('img').evaluate(async (img: HTMLImageElement) => {
+  const info = await viewer.locator('img').evaluate(async (img: HTMLImageElement, previews: string[]) => {
     await img.decode()
     const width = img.naturalWidth
     const height = img.naturalHeight
@@ -157,11 +184,33 @@ test('first script and third design reopen offline as paths and transparent ink'
     const ctx = canvas.getContext('2d')!
     ctx.drawImage(img, 0, 0)
     const pixels = ctx.getImageData(0, 0, width, height).data
+    // Use the browser's SVG decoder, independently of the exporter's Path2D.
+    // Normalize absolute alpha error by ink area, not the mostly empty canvas.
+    const errors = []
+    for (const svg of previews) {
+      const reference = new Image()
+      const sized = svg.replace('<svg ', '<svg width="' + width + '" height="' + height + '" ')
+      reference.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sized)
+      await reference.decode()
+      ctx.clearRect(0, 0, width, height)
+      ctx.drawImage(reference, 0, 0)
+      const expected = ctx.getImageData(0, 0, width, height).data
+      let difference = 0
+      let coverage = 0
+      for (let i = 3; i < pixels.length; i += 4) {
+        difference += Math.abs(pixels[i] - expected[i])
+        coverage += expected[i]
+      }
+      errors.push(difference / coverage)
+    }
     return {
-      width, height, cornerAlpha: pixels[3],
+      errors, width, height, cornerAlpha: pixels[3],
       ink: pixels.some((n, i) => i % 4 === 3 && n === 255),
     }
-  })
+  }, [selectedDesign, otherDesign])
+  // Allow antialiasing variation and require the first design to fail the same comparison.
+  expect(info.errors[0]).toBeLessThan(0.01)
+  expect(info.errors[1]).toBeGreaterThan(0.5)
   expect(info.cornerAlpha).toBe(0)
   expect(info.ink).toBe(true)
   expect(Math.max(info.width, info.height)).toBe(2048)
@@ -262,10 +311,7 @@ test('AI unavailable and download denied still allow opening a local image', asy
   await image.close()
 })
 
-test('keyboard cycles results with visible focus, sufficient contrast and no motion', async ({ page }) => {
-  await visit(page, 390, 844)
-  const input = page.getByRole('textbox')
-  await input.press('Enter')
+async function checkContrast(page: Page) {
   const minimum = await page.evaluate(() => {
     const luminance = (color: string) => {
       const [r, g, b] = color.match(/\d+/g)!.map(value => {
@@ -274,16 +320,30 @@ test('keyboard cycles results with visible focus, sufficient contrast and no mot
       })
       return 0.2126 * r + 0.7152 * g + 0.0722 * b
     }
-    const paper = luminance(getComputedStyle(document.querySelector('main')!).backgroundColor)
-    const labels = document.querySelectorAll('h1, input, button, [role=alert]')
-    const colors = Array.from(labels, label => getComputedStyle(label).color)
-    colors.push(getComputedStyle(document.querySelector('input')!, '::placeholder').color)
+    const dialog = document.querySelector('dialog[open]')
+    const root = dialog ?? document.querySelector('main')!
+    const background = getComputedStyle(root).backgroundColor
+    const paper = luminance(background === 'rgba(0, 0, 0, 0)' ?
+      getComputedStyle(document.querySelector('.paper')!).fill : background)
+    const labels = root.querySelectorAll('h1, h2, input, button, p, .brand')
+    const colors = Array.from(labels).filter(label => label.getClientRects().length)
+      .map(label => getComputedStyle(label).color)
+    const field = root.querySelector('input')
+    if (field?.getClientRects().length) colors.push(getComputedStyle(field, '::placeholder').color)
     return Math.min(...colors.map(color => (paper + 0.05) / (luminance(color) + 0.05)))
   })
   expect(minimum).toBeGreaterThanOrEqual(4.5)
+}
+
+test('keyboard cycles results with visible focus, sufficient contrast and no motion', async ({ page }) => {
+  await visit(page, 390, 844)
+  const input = page.getByRole('textbox')
+  await input.press('Enter')
+  await checkContrast(page)
   await page.keyboard.type('A')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('status')).toHaveText('SCRIPT 1 / 3')
+  await checkContrast(page)
   await page.keyboard.press('ArrowLeft')
   await expect(page.getByRole('status')).toHaveText('SCRIPT 3 / 3')
   await expect(page.locator('.dots i').nth(2)).toHaveClass('selected')
@@ -297,4 +357,5 @@ test('keyboard cycles results with visible focus, sufficient contrast and no mot
   }
   await page.keyboard.press('Enter')
   await expect(button(page, 'PNG')).toBeFocused()
+  await checkContrast(page)
 })
