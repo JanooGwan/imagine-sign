@@ -33,6 +33,16 @@ class Safety(unittest.TestCase):
             d.return_value = "true false unless-stopped unhealthy"
             self.assertIn("inky-check", vm.monitor())
 
+    def test_first_probe_rechecks_only_starting_signpen(self):
+        base = "true false unless-stopped "
+        for result in ("healthy", "unhealthy", "starting"):
+            states = [base+"healthy", base+"healthy", base+"none", base+"starting", base+result]
+            with patch.object(vm, "resources", return_value=[]), patch.object(vm, "probe", return_value=True), \
+                 patch.object(vm, "docker", side_effect=states) as inspect, patch.object(vm.time, "sleep") as wait:
+                self.assertEqual(vm.monitor(), [] if result == "healthy" else ["inky-check"])
+                wait.assert_called_once()
+                self.assertEqual(inspect.call_count, 5)
+
     def test_existing_swap_untouched(self):
         with patch.object(vm, "swap_active", return_value=True), patch.object(vm, "cmd") as c:
             vm.zram()

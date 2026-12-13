@@ -122,6 +122,10 @@ def monitor(public=False):
         for name in ("meetly-prod-app-1", "meetly-prod-db-1", "signpen-caddy", LIVE):
             try:
                 status = docker("inspect", "--type", "container", "-f", fmt, name)
+                if name == LIVE and status == "true false unless-stopped starting":
+                    # First Docker probe runs after 30s and has a 5s timeout.
+                    time.sleep(36)
+                    status = docker("inspect", "--type", "container", "-f", fmt, name)
                 if status not in ("true false unless-stopped healthy", "true false unless-stopped none"):
                     issues.append(name)
             except subprocess.SubprocessError:
