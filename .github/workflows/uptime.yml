@@ -1,0 +1,23 @@
+name: INKY public health
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,37 * * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    if: github.event_name == 'workflow_dispatch' || vars.INKY_UPTIME_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the public Korean and English pages
+        env:
+          SITE: ${{ vars.INKY_PUBLIC_URL }}
+        run: |
+          [[ "$SITE" =~ ^https://[a-zA-Z0-9.-]+/?$ ]] || { echo "Set INKY_PUBLIC_URL to the HTTPS origin"; exit 1; }
+          for lang in ko en; do
+            curl -fsS --max-time 15 --retry 1 "${SITE%/}/$lang/" | grep -F '<title>INKY</title>'
+          done

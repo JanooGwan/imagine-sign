@@ -56,3 +56,8 @@ docker run --rm -p 127.0.0.1:3100:8080 inky:ci
 ## 개발 방식
 
 [제품 문서](docs/product.md)와 [결정 기록](docs/decisions.md)에서 구현 범위와 미정 사항을 확인한다. [Codex·Claude Code 지침](AGENTS.md)과 [스킬 목록 및 설치 방법](SKILLS.md)을 공유한다. 새 기획은 `grill-me`로 시작하고 이미 정한 구현은 바로 진행한다. [개인정보 점검](docs/privacy-review.md)은 외부 연동과 배포 전에 확인한다.
+
+## 테스트 배포와 상태 확인
+
+- [모바일 웹 미리보기](docs/mobile-preview.md)는 Chromium과 WebKit 검사 후 커밋별 ZIP을 만든다. main은 수동 실행한다.
+- [상태 확인](.github/workflows/uptime.yml)은 운영 주소가 정해진 뒤 Actions 저장소 변수 `INKY_PUBLIC_URL`에 경로가 없는 HTTPS 주소를 넣고 수동으로 확인한다. `INKY_UPTIME_ENABLED`를 `true`로 설정하면 매시 7분과 37분에 한국어·영어 페이지를 점검한다.
