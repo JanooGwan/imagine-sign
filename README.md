@@ -52,3 +52,7 @@ docker run --rm -p 127.0.0.1:3100:8080 inky:ci
 ```
 
 컨테이너는 `/health`에서 `ok`를 반환한다. 정적 파일과 Nginx 설정만 이미지에 복사한다.
+
+## 개발 방식
+
+[제품 문서](docs/product.md)와 [결정 기록](docs/decisions.md)에서 구현 범위와 미정 사항을 확인한다. [Codex·Claude Code 지침](AGENTS.md)과 [스킬 목록 및 설치 방법](SKILLS.md)을 공유한다. 새 기획은 `grill-me`로 시작하고 이미 정한 구현은 바로 진행한다. [개인정보 점검](docs/privacy-review.md)은 외부 연동과 배포 전에 확인한다.
