@@ -34,3 +34,21 @@ npx playwright test tests/editor.spec.ts
 한글 완성형과 영문 대소문자를 섞어 쓸 수 있습니다. 공백, 하이픈, 작은따옴표는 글자 사이에 하나씩 허용합니다. 앞뒤 공백을 지우고 연속 공백을 하나로 줄인 뒤 구분자를 포함해 1~24자여야 합니다.
 
 M1에서는 AI와 광고를 제공하지 않습니다. 이름과 작품은 브라우저 메모리에서 처리하며 서버로 전송하거나 사이트에 영구 저장하지 않습니다. 새로고침하면 사라지므로 필요한 작품을 먼저 저장하세요. 글꼴은 [로컬 파일 목록](web/public/fonts/manifest.json)에서 확인할 수 있으며 각 글꼴 폴더에 라이선스가 있습니다.
+
+## GitHub와 배포
+
+[작업 규칙](GITHUB.md)에 따라 커밋하고 PR을 만든다. [CI](.github/workflows/ci.yml)는 `main` 대상 PR과 `main` 푸시에서 Node.js 24로 타입, 단위 테스트, 빌드, Chromium·WebKit 동작과 컨테이너 기동을 검사한다.
+
+- PR에서는 배포 권한을 사용하지 않는다. `main` 푸시가 검증을 통과하면 같은 이미지를 `ghcr.io/janoogwan/imagine-sign:<전체 커밋 SHA>`로 게시한다. 게시 작업에서만 GitHub가 발급한 임시 토큰에 패키지 쓰기를 허용한다.
+- [Render Blueprint](render.yaml)를 별도로 연결하면 `main` 검사가 통과했을 때 정적 사이트를 자동 배포한다. 데이터베이스나 별도 API 서버는 필요하지 않다.
+- Azure VM에서는 게시된 이미지를 별도 Compose 프로젝트로 실행할 수 있다. 아래 예시는 로컬 확인용이다. 운영 도메인, 리버스 프록시, 서버 자동 갱신은 따로 설정한다.
+
+```sh
+npm ci
+npm run build -w web
+docker build -t inky:ci .
+bash deploy/check-image.sh
+docker run --rm -p 127.0.0.1:3100:8080 inky:ci
+```
+
+컨테이너는 `/health`에서 `ok`를 반환한다. 정적 파일과 Nginx 설정만 이미지에 복사한다.
