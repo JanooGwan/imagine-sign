@@ -19,6 +19,16 @@ class Safety(unittest.TestCase):
             self.assertFalse(vm.verified({**run, key: bad}, sha))
         self.assertFalse(vm.verified({**run, "head_sha": "bad"}, "bad"))
 
+    def test_only_live_container_receives_server_private_mounts(self):
+        with patch.object(vm, "docker") as run:
+            vm.launch(vm.STAGE, 3101, "a"*40, "image")
+            self.assertNotIn("--mount", run.call_args.args)
+            vm.launch(vm.LIVE, 3100, "a"*40, "image")
+            args = run.call_args.args
+            self.assertIn("type=bind,src=/etc/signpen/ai,dst=/run/signpen,readonly", args)
+            self.assertIn("type=bind,src=/var/lib/signpen/quota,dst=/data", args)
+            self.assertNotIn("--env-file", args)
+
     def test_memory_and_disk_guard(self):
         self.assertEqual(vm.pressure(393, 22000), [])
         self.assertIn("low_memory", vm.pressure(100, 22000))
