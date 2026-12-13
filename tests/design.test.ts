@@ -30,3 +30,19 @@ it.each(['김', 'i', '김하늘', "O'Neil", 'ffi', '힣W'.repeat(12), 'A'.repeat
     expect(out.every(v => boundsInside(v))).toBe(true)
   },
 )
+
+it('keeps the adjoining crossbars of Dancing Script tt together on the rising baseline', () => {
+  const base = script('tt', faces)
+  const result = design(base)[1]
+  // These on-curve points on opposite sides of the join start one font unit apart per axis.
+  function transformedPoint(glyph: number, x: number, y: number) {
+    const original = SVGPathData.parse(base[1].d[glyph])
+    const index = original.findIndex(p => 'x' in p && 'y' in p && p.x === x && p.y === y)
+    const point = SVGPathData.parse(result.d[glyph])[index]
+    if (!point || !('x' in point && 'y' in point)) throw new Error('Missing crossbar endpoint')
+    return point
+  }
+  const left = transformedPoint(0, 304, -319)
+  const right = transformedPoint(1, 303, -320)
+  expect(Math.hypot(left.x - right.x, left.y - right.y)).toBeLessThan(2)
+})

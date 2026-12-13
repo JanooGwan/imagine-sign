@@ -64,26 +64,36 @@ function flourish(style: Index, { minX, maxX, maxY }: Bounds, last: SVGPathData)
     Q${maxX - 25} ${bottom + 87} ${turn + reach * .22} ${bottom + 204}Z`
 }
 
+function rise(glyphs: SVGPathData[]) {
+  // Only tighten open gaps. Overlapping cursive outlines share a translation.
+  let right = -Infinity
+  let shift = 0
+  for (const glyph of glyphs) {
+    const { minX, maxX } = glyph.getBounds()
+    if (right !== -Infinity) shift += Math.max(0, minX - right) * .12
+    right = Math.max(right, maxX)
+    glyph.translate(-shift, 0)
+  }
+
+  // A common affine transform raises the full baseline by .14em without
+  // separating adjacent pen strokes, even in a two-letter name.
+  const { minX, maxX } = new SVGPathData(glyphs.flatMap(glyph => glyph.commands)).getBounds()
+  const slope = glyphs.length === 1 ? 0 : -SCRIPT_EM * .14 / (maxX - minX)
+  for (const glyph of glyphs) glyph.matrix(1, slope, -.24, 1, 0, -minX * slope)
+}
+
 function compose({ d }: Vector, style: Index): Vector {
   const glyphs = d.map(path => new SVGPathData(path))
   const initial = glyphs[0].getBounds()
   const skew = Math.tan((style === 0 ? 10 : 6) * Math.PI / 180)
-  let tighten = 0
-  let previous = initial
+  if (style === 1) rise(glyphs)
   for (const [i, glyph] of glyphs.entries()) {
-    const bounds = glyph.getBounds()
     if (style === 0) {
       const scale = i === 0 ? 1.12 : 1
       glyph.matrix(scale, 0, -skew * scale, scale, i === 0 ? -initial.maxX * .12 : 0, 0)
-    } else if (style === 1) {
-      // Preserve existing cursive joins. Only compress open space between ink edges.
-      tighten += Math.max(0, bounds.minX - previous.maxX) * .12
-      const progress = glyphs.length === 1 ? 0 : i / (glyphs.length - 1)
-      glyph.matrix(1, 0, -.24, 1, -tighten, -SCRIPT_EM * .14 * progress)
     } else if (style === 2) {
       glyph.matrix(.92, 0, -skew, 1, 0, 0)
     }
-    previous = bounds
     glyph.round(100)
   }
 
