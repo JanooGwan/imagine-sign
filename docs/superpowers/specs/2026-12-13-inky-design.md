@@ -66,7 +66,7 @@ type AiInput = { name: string; style: Style; day: string; requestId: string }
 
 **폰트 실측.** 2026.12.13 Google Fonts 원본 TTF를 fontTools로 검사했다. [Nanum Pen Script](https://github.com/google/fonts/tree/main/ofl/nanumpenscript), [Nanum Brush Script](https://github.com/google/fonts/tree/main/ofl/nanumbrushscript), [Single Day](https://github.com/google/fonts/tree/main/ofl/singleday)는 각각 U+AC00~U+D7A3 전체가 서로 다른 글리프 11,172개에 연결되고 윤곽이 비어 있는 항목은 0개였다. Gaegu는 2,350개로 제외했다. 선택한 한글 원본 3종은 총 7,582,992바이트다. 실제 배포 파일도 동일 검사를 통과해야 한다. 문자 매핑만으로 손글씨의 미적 품질을 보장할 수 없으므로 T03에서 육안 비교한다.
 
-**파일.** 미리보기와 SVG는 같은 수치 경로를 사용한다. SVG는 루트, viewBox, path, 고정 잉크색만 허용한다. 외부 참조·원문·스크립트를 넣지 않는다. PNG는 투명 Canvas에 가로 2048px, 세로 최대 2048px에 비율을 맞춰 그린다. AI는 업스케일 없이 원본 비율을 유지한다. 파일명은 inky-design-02.svg, inky-ai.png처럼 이름을 제외한다. 작품 생성 실패, 빈 경로, toBlob 실패 시 성공 메시지를 띄우지 않는다.
+**파일.** 미리보기와 SVG는 같은 수치 경로를 사용한다. SVG는 루트, viewBox, path, 고정 잉크색만 허용한다. 외부 참조·원문·스크립트를 넣지 않는다. PNG는 투명 Canvas에 가로세로 비율과 여백을 유지하며 긴 변이 2048px이 되도록 그린다. AI는 업스케일 없이 원본 비율을 유지한다. 파일명은 inky-design-02.svg, inky-ai.png처럼 이름을 제외한다. 작품 생성 실패, 빈 경로, toBlob 실패 시 성공 메시지를 띄우지 않는다.
 
 ## 05 AI 계약과 비용
 
