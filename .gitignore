@@ -5,3 +5,6 @@ playwright-report/
 test-results/
 .env*
 *.local
+
+# Local reference material from other projects
+/docs/imports/
