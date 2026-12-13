@@ -8,3 +8,23 @@ test-results/
 
 # Local reference material from other projects
 /docs/imports/
+
+# 작업 중간 결과 및 운영 비밀
+/_workspace/
+*.env
+*.env.*
+!.env.example
+*.age
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.dump
+*.sql.gz
+*.sql.zst
+google-services.json
+GoogleService-Info.plist
+*firebase-adminsdk*.json
+__pycache__/
