@@ -53,7 +53,7 @@ export function reduce(state: State, action: Action): State {
       return { ...state, mode: action.mode }
     case 'step':
       if (action.step !== 'input' && state.name === null) return { ...state, step: 'input' }
-      if (action.step === 'save' && (!state.works || state.mode === 'ai')) return { ...state, step: 'result' }
+      if (action.step === 'save' && (!state.works && state.mode !== 'ai')) return { ...state, step: 'result' }
       return { ...state, step: action.step }
     case 'move': {
       const { mode, indices } = state

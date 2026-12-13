@@ -1,14 +1,15 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { normalizeName } from '@inky/shared/name'
-import type { Locale, Vector } from '@inky/shared/types'
+import type { Locale, Style, Vector } from '@inky/shared/types'
 import { openImage, png, save, svg } from '../ink/export'
+import { AIImage, AIOptions, useAI } from './ai'
 import { copy, type Copy } from './copy'
 import { initialState, reduce, type Step } from './state'
 import { Arrow, Binding, Mascot, Sample, Seal, Signature, Sparkle, Symbol, Underline } from './Artwork'
 
 function SaveDialog({ text, vector, filename, close }: {
   text: Copy
-  vector: Vector
+  vector: Vector | Blob
   filename: string
   close: () => void
 }) {
@@ -28,7 +29,7 @@ function SaveDialog({ text, vector, filename, close }: {
     setBusy(true)
     setFile(undefined)
     try {
-      const image = format === 'png' ? await png(vector) : new Blob([svg(vector)], { type: 'image/svg+xml' })
+      const image = vector instanceof Blob ? vector : format === 'png' ? await png(vector) : new Blob([svg(vector)], { type: 'image/svg+xml' })
       if (!dialog.current?.open) return
       setFile(image)
       save(image, filename + '.' + format)
@@ -45,7 +46,7 @@ function SaveDialog({ text, vector, filename, close }: {
     <p id="reminder">{text.reminder}</p>
     <div className="formats">
       <button disabled={busy} onClick={() => download('png')}>PNG</button>
-      <button disabled={busy} onClick={() => download('svg')}>SVG</button>
+      {!(vector instanceof Blob) && <button disabled={busy} onClick={() => download('svg')}>SVG</button>}
     </div>
     {busy && <p role="status">{text.saving}</p>}
     {failed && <p role="alert">{text.failed}</p>}
@@ -63,8 +64,12 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
   const [modeChosen, setModeChosen] = useState(false)
   const [rejectedPaste, setRejectedPaste] = useState(false)
   const ai = mode === 'ai'
+  const image = useAI(ai)
+  const [style, setStyle] = useState<Style>('neat')
+  const [options, setOptions] = useState(false)
   const index = ai ? 0 : state.indices[mode]
   const vector = ai ? undefined : works?.[mode][index]
+  const artwork = ai ? image.work?.file : vector
   const fieldError = rejectedPaste ? text.multilinePaste : status === 'invalid' ? text.invalid : undefined
   const input = useRef<HTMLInputElement>(null)
   const result = useRef<HTMLElement>(null)
@@ -101,6 +106,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
 
   useEffect(() => {
     function restore(event: PopStateEvent) {
+      setOptions(false)
       const step = event.state?.step
       dispatch({ type: 'step', step: step === 'result' || step === 'save' ? step : 'input' })
     }
@@ -114,14 +120,23 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
     dispatch({ type: 'step', step: next })
   }
 
-  async function generate() {
-    if (composing.current || ai) return
+  async function generate(confirmed = false) {
+    if (composing.current) return
     setRejectedPaste(false)
     const name = normalizeName(raw)
     if (!name) {
       dispatch({ type: 'invalid' })
       input.current?.focus()
       return
+    }
+    if (ai) {
+      if (!image.quota || image.pending) return
+      if (!confirmed) {
+        setOptions(true)
+        return
+      }
+      setOptions(false)
+      void image.create(name, style)
     }
     go('result')
     if (works || status === 'loading') {
@@ -143,6 +158,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
 
   function chooseMode(mode: typeof state.mode) {
     setModeChosen(true)
+    if (mode === 'ai' && ai && !image.pending) void image.refresh()
     dispatch({ type: 'mode', mode })
   }
 
@@ -151,7 +167,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
   }
 
   const unavailable = <div className="unavailable">
-    <p role="status">{text.unavailable}</p>
+    <p role="status">{image.quota === undefined ? text.checking : text.unavailable}</p>
     <button type="button" className="link" onClick={() => chooseMode('script')}>
       {text.back}<Underline />
     </button>
@@ -168,7 +184,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
             {value.toUpperCase()}{locale === value && <Underline />}
           </button>)}
       </div>
-      <Mascot wink={step !== 'input' && !!vector} />
+      <Mascot wink={step !== 'input' && !!artwork} />
     </header>
 
     <form className="editor" autoComplete="off" onSubmit={event => { event.preventDefault(); void generate() }}>
@@ -187,6 +203,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
             }}
             onChange={event => {
               setRejectedPaste(false)
+              image.clear()
               dispatch({ type: 'edit', raw: event.target.value })
             }}
             onKeyDown={event => {
@@ -206,7 +223,10 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
             {value === mode && <Underline double />}
           </button>)}
       </div>
-      {ai ? unavailable : <button className="action create entry-only" type="submit">
+      {ai ? (image.quota || image.work ? <div className="ai-control">
+        <button className="link" type="submit" disabled={image.pending || !image.quota}>{text.pick}<Underline /></button>
+        <p>{image.quota ? text.left + ' ' + image.quota.remaining : text.unavailable}</p>
+      </div> : unavailable) : <button className="action create entry-only" type="submit">
         <Seal />{text.create}
       </button>}
     </form>
@@ -217,7 +237,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
         event.preventDefault()
         move(event.key === 'ArrowLeft' ? -1 : 1)
       }}>
-      <h2><Sparkle />{vector ? text.signature : text.example}<Sparkle /></h2>
+      <h2><Sparkle />{artwork ? text.signature : text.example}<Sparkle /></h2>
       <div className="carousel"
         onTouchStart={event => { touch.current = event.touches.length === 1 ? event.touches[0] : null }}
         onTouchEnd={event => {
@@ -227,29 +247,38 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
           touch.current = null
           if (Math.abs(dx) > Math.max(40, Math.abs(dy))) move(dx < 0 ? 1 : -1)
         }}>
+        {ai ? <div className="ai-preview">
+          {image.work ? <AIImage file={image.work.file} alt={text.signature} /> :
+            !image.pending && !image.error && <Sample korean={locale === 'ko'} label={text.example} />}
+          {(image.pending || image.error || image.work) && <p role="status">{image.pending ? text.drawing : image.error ? text[image.error]
+            : image.work ? text[image.work.style] + ' · ' + text.spelling : ''}</p>}
+        </div> : <>
         <button className="prev" aria-label={text.previous} disabled={!vector} onClick={() => move(-1)}><Arrow /></button>
         {vector
           ? <Signature key={mode + index} vector={vector} label={text.signature} />
-          : !ai && status === 'loading' ? <p>{text.loading}</p>
-          : !ai && status === 'error' ? <div>
+          : status === 'loading' ? <p>{text.loading}</p>
+          : status === 'error' ? <div>
             <p role="alert">{text.error}</p>
-            <button className="link" onClick={generate}>{text.retry}<Underline /></button>
+            <button className="link" onClick={() => void generate()}>{text.retry}<Underline /></button>
           </div>
           : <Sample korean={locale === 'ko'} label={text.example} />}
         <button className="next" aria-label={text.next} disabled={!vector} onClick={() => move(1)}><Arrow /></button>
+        </>}
       </div>
-      <div className="dots" aria-hidden="true">
+      {!ai && <div className="dots" aria-hidden="true">
         {[0, 1, 2].map(i => <i key={i} className={i === index ? 'selected' : ''} />)}
-      </div>
+      </div>}
       {!ai && <span className="sr-only" role="status">
         {vector ? text[mode] + ' ' + (index + 1) + ' / 3' : status === 'loading' ? text.loading : ''}
       </span>}
-      <button ref={saveButton} className="action save" disabled={!vector} onClick={() => go('save')}>
+      <button ref={saveButton} className="action save" disabled={!artwork || (ai && image.pending)} onClick={() => go('save')}>
         <Seal />{text.save}
       </button>
       <button className="link change" onClick={() => history.back()}>{text.change}<Underline /></button>
     </section>
-    {step === 'save' && vector &&
-      <SaveDialog text={text} vector={vector} filename={`signpen-${mode}-0${index + 1}`} close={() => history.back()} />}
+    {ai && options && image.quota && <AIOptions text={text} quota={image.quota} style={style}
+      choose={setStyle} submit={() => void generate(true)} close={() => setOptions(false)} />}
+    {step === 'save' && artwork &&
+      <SaveDialog text={text} vector={artwork} filename={ai ? 'signpen-ai' : `signpen-${mode}-0${index + 1}`} close={() => history.back()} />}
   </main>
 }

@@ -48,7 +48,8 @@ it('submits exactly once with the final Hangul syllable after composition', asyn
   expect(screen.getByRole('status').textContent).toContain('1 / 3')
 })
 
-it('rejects invalid input in place and retains the name when leaving unavailable AI', () => {
+it('rejects invalid input in place and retains the name when leaving unavailable AI', async () => {
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 503 }))
   render(<Studio initialLocale="en" />)
   type('A--B')
   fireEvent.click(button('CREATE'))
@@ -57,7 +58,7 @@ it('rejects invalid input in place and retains the name when leaving unavailable
   expect(input().value).toBe('A--B')
   type('A-B')
   fireEvent.click(button('AI'))
-  expect(screen.getByRole('status').textContent).toMatch(/unavailable/i)
+  await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/unavailable/i))
   fireEvent.click(button('BACK TO SCRIPT'))
   expect(input().value).toBe('A-B')
   expect(button('SCRIPT').getAttribute('aria-pressed')).toBe('true')

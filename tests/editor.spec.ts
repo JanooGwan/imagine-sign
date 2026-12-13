@@ -391,3 +391,71 @@ test('keyboard cycles results with visible focus, sufficient contrast and no mot
   await expect(button(page, 'PNG')).toBeFocused()
   await checkContrast(page)
 })
+
+for (const width of [390, 1440]) {
+  test('AI requires explicit consent, preserves the result and saves only a PNG at ' + width, async ({ page }) => {
+    const sent: string[] = []
+    const requests: string[] = []
+    const image = await readFile('tests/fixtures/chromium-linux-entry-390.png')
+    await page.route('**/api/**', async route => {
+      const request = route.request()
+      requests.push(request.url())
+      if (request.method() === 'GET') {
+        await route.fulfill({ json: { day: '2026-12-14', remaining: 2, resetAt: '2026-12-14T15:00:00Z' } })
+      } else {
+        sent.push(request.postData()!)
+        await route.fulfill({ contentType: 'image/png', body: image, headers: { 'X-SignPen-Remaining': '1' } })
+      }
+    })
+    await visit(page, width, 844, '/ko/')
+    await page.getByRole('textbox').fill('라온')
+    await button(page, 'AI').click()
+    await button(page, '스타일 선택').click({ timeout: 4000 })
+    await expect(page.getByRole('dialog')).toContainText('OpenAI')
+    await button(page, '귀엽게').click()
+    expect(sent).toEqual([])
+    expect(requests.every(url => url.endsWith('/api/quota'))).toBe(true)
+    await button(page, 'AI로 만들기').click()
+    await expect(page.locator('.ai-image')).toBeVisible()
+    expect(sent).toHaveLength(1)
+    expect(JSON.parse(sent[0])).toMatchObject({ name: '라온', style: 'cute' })
+    await button(page, '필기체').click()
+    await expect(page.getByRole('status')).toContainText('1 / 3')
+    await button(page, 'AI').click()
+    await expect(page.locator('.ai-image')).toBeVisible()
+    await button(page, '저장하기').click()
+    await expect(button(page, 'SVG')).toHaveCount(0)
+    expect(await download(page, 'signpen-ai.png')).toEqual(image)
+    expect(sent).toHaveLength(1)
+    await button(page, '닫기').click()
+    if (width < 960) await button(page, '이름 바꾸기').click()
+    await page.getByRole('textbox').fill('Luna')
+    await expect(page.locator('.ai-image')).toHaveCount(0)
+    expect(JSON.stringify(await page.evaluate(() => [localStorage, sessionStorage, history.state]))).not.toContain('라온')
+  })
+}
+
+test('exhausted AI quota blocks another attempt and leaves local generation available', async ({ page }) => {
+  let posts = 0
+  await page.route('**/api/**', async route => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({ json: { day: '2026-12-14', remaining: posts ? 0 : 1,
+        resetAt: new Date(Date.now() + 60000).toISOString() } })
+    } else {
+      posts++
+      await route.fulfill({ status: 429, json: { code: 'LIMIT' } })
+    }
+  })
+  await visit(page, 1440, 900, '/ko/')
+  await page.getByRole('textbox').fill('라온')
+  await button(page, 'AI').click()
+  await button(page, '스타일 선택').click()
+  await button(page, 'AI로 만들기').click()
+  await expect(page.getByText('오늘 남은 횟수 0')).toBeVisible()
+  await button(page, '스타일 선택').click()
+  await expect(button(page, 'AI로 만들기')).toBeDisabled()
+  await button(page, '닫기').click()
+  await button(page, '디자인').click()
+  await expect(page.getByRole('status')).toContainText('1 / 3')
+  expect(posts).toBe(1)
+})
