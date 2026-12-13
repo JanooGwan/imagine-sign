@@ -1,0 +1,235 @@
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import { normalizeName } from '@inky/shared/name'
+import type { Locale, Vector } from '@inky/shared/types'
+import { openImage, png, save, svg } from '../ink/export'
+import { copy, type Copy } from './copy'
+import { initialState, reduce, type Step } from './state'
+import { Arrow, Binding, Mascot, Sample, Seal, Signature, Sparkle, Symbol, Underline } from './Artwork'
+
+function SaveDialog({ text, vector, filename, close }: {
+  text: Copy
+  vector: Vector
+  filename: string
+  close: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [file, setFile] = useState<Blob>()
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  useLayoutEffect(() => {
+    const element = dialog.current!
+    element.showModal()
+    return () => element.close()
+  }, [])
+
+  async function download(format: 'png' | 'svg') {
+    setFailed(false)
+    setBusy(true)
+    setFile(undefined)
+    try {
+      const image = format === 'png' ? await png(vector) : new Blob([svg(vector)], { type: 'image/svg+xml' })
+      if (!dialog.current?.open) return
+      setFile(image)
+      save(image, filename + '.' + format)
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <dialog ref={dialog} aria-labelledby="save-title" aria-describedby="reminder"
+    onCancel={event => { event.preventDefault(); close() }}>
+    <h2 id="save-title">{text.save}</h2>
+    <p id="reminder">{text.reminder}</p>
+    <div className="formats">
+      <button disabled={busy} onClick={() => download('png')}>PNG</button>
+      <button disabled={busy} onClick={() => download('svg')}>SVG</button>
+    </div>
+    {busy && <p role="status">{text.saving}</p>}
+    {failed && <p role="alert">{text.failed}</p>}
+    {file && <button className="link" onClick={() => {
+      try { openImage(file) } catch { setFailed(true) }
+    }}>{text.open}<Underline /></button>}
+    <button className="close" onClick={close}>{text.close}</button>
+  </dialog>
+}
+
+export function Studio({ initialLocale }: { initialLocale: Locale }) {
+  const [state, dispatch] = useReducer(reduce, initialLocale, initialState)
+  const { raw, locale, mode, status, step, works } = state
+  const text = copy[locale]
+  const ai = mode === 'ai'
+  const index = ai ? 0 : state.indices[mode]
+  const vector = ai ? undefined : works?.[mode][index]
+  const invalid = status === 'invalid'
+  const input = useRef<HTMLInputElement>(null)
+  const result = useRef<HTMLElement>(null)
+  const saveButton = useRef<HTMLButtonElement>(null)
+  const composing = useRef(false)
+  const touch = useRef<{ clientX: number; clientY: number } | null>(null)
+  const previous = useRef(step)
+
+  useLayoutEffect(() => {
+    document.documentElement.lang = locale
+    document.title = text.title
+  }, [locale, text])
+
+  // A stale popstate may restore the current step under a different locale.
+  useLayoutEffect(() => {
+    const path = '/' + locale + '/'
+    if (location.pathname !== path || history.state?.step !== step || history.state?.locale !== locale) {
+      history.replaceState({ step, locale }, '', path)
+    }
+    if (step === previous.current) return
+    if (step === 'input' && document.activeElement !== input.current) {
+      input.current?.focus()
+      input.current?.select()
+    } else if (step === 'result') {
+      if (previous.current === 'save') saveButton.current?.focus()
+      else result.current?.focus()
+    }
+    previous.current = step
+  })
+
+  useEffect(() => {
+    function restore(event: PopStateEvent) {
+      const step = event.state?.step
+      dispatch({ type: 'step', step: step === 'result' || step === 'save' ? step : 'input' })
+    }
+    window.addEventListener('popstate', restore)
+    return () => window.removeEventListener('popstate', restore)
+  }, [])
+
+  function go(next: Step) {
+    if (next === step) return
+    history.pushState({ step: next, locale }, '')
+    dispatch({ type: 'step', step: next })
+  }
+
+  async function generate() {
+    if (composing.current || ai) return
+    const name = normalizeName(raw)
+    if (!name) {
+      dispatch({ type: 'invalid' })
+      input.current?.focus()
+      return
+    }
+    go('result')
+    if (works || status === 'loading') {
+      result.current?.focus()
+      return
+    }
+    const { revision } = state
+    dispatch({ type: 'start', name })
+    try {
+      const [{ script, loadFaces }, { design }] = await Promise.all([
+        import('../ink/script'), import('../ink/design'),
+      ])
+      const group = script(name, await loadFaces())
+      dispatch({ type: 'finish', revision, works: { script: group, design: design(group) } })
+    } catch {
+      dispatch({ type: 'finish', revision })
+    }
+  }
+
+  function move(delta: 1 | -1) {
+    dispatch({ type: 'move', delta })
+  }
+
+  const unavailable = <div className="unavailable">
+    <p role="status">{text.unavailable}</p>
+    <button type="button" className="link" onClick={() => dispatch({ type: 'mode', mode: 'script' })}>
+      {text.back}<Underline />
+    </button>
+  </div>
+
+  return <main className={'notebook ' + (step === 'input' ? 'entry' : 'view')} lang={locale}>
+    <Binding />
+    <header>
+      <div className="brand">INKY</div>
+      <div className="language">
+        {(['ko', 'en'] as const).map(value =>
+          <button key={value} type="button" aria-pressed={locale === value}
+            onClick={() => dispatch({ type: 'locale', locale: value })}>
+            {value.toUpperCase()}{locale === value && <Underline />}
+          </button>)}
+      </div>
+      <Mascot wink={step !== 'input' && !!vector} />
+    </header>
+
+    <form className="editor" autoComplete="off" onSubmit={event => { event.preventDefault(); void generate() }}>
+      <div className="entry-only">
+        <h1><label htmlFor="name">{text.question[0]} <span>{text.question[1]}</span></label></h1>
+        <div className="field">
+          <input ref={input} id="name" autoComplete="off" spellCheck={false} autoCapitalize="off"
+            autoCorrect="off" value={raw} placeholder={text.sample}
+            aria-invalid={invalid} aria-describedby={invalid ? 'error' : undefined}
+            onCompositionStart={() => { composing.current = true }}
+            onCompositionEnd={() => { composing.current = false }}
+            onChange={event => dispatch({ type: 'edit', raw: event.target.value })}
+            onKeyDown={event => {
+              if (event.key !== 'Enter' || composing.current || event.nativeEvent.isComposing || event.keyCode === 229) return
+              event.preventDefault()
+              if (!event.repeat) void generate()
+            }} />
+          <Underline />
+        </div>
+        {invalid && <p id="error" role="alert">{text.invalid}</p>}
+      </div>
+      <div className="modes" role="group" aria-label={text.mode}>
+        {(['script', 'design', 'ai'] as const).map(value =>
+          <button type="button" key={value} aria-pressed={value === mode}
+            onClick={() => dispatch({ type: 'mode', mode: value })}>
+            <Symbol mode={value} />{text[value]}
+            {value === mode && <Underline double />}
+          </button>)}
+      </div>
+      {ai ? unavailable : <button className="action create entry-only" type="submit">
+        <Seal />{text.create}
+      </button>}
+    </form>
+
+    <section ref={result} tabIndex={-1} aria-label={text.signature} className="result"
+      onKeyDown={event => {
+        if (!vector || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+        event.preventDefault()
+        move(event.key === 'ArrowLeft' ? -1 : 1)
+      }}>
+      <h2><Sparkle />{vector ? text.signature : text.example}<Sparkle /></h2>
+      <div className="carousel"
+        onTouchStart={event => { touch.current = event.touches.length === 1 ? event.touches[0] : null }}
+        onTouchEnd={event => {
+          if (!touch.current) return
+          const dx = event.changedTouches[0].clientX - touch.current.clientX
+          const dy = event.changedTouches[0].clientY - touch.current.clientY
+          touch.current = null
+          if (Math.abs(dx) > Math.max(40, Math.abs(dy))) move(dx < 0 ? 1 : -1)
+        }}>
+        <button className="prev" aria-label={text.previous} disabled={!vector} onClick={() => move(-1)}><Arrow /></button>
+        {vector
+          ? <Signature key={mode + index} vector={vector} label={text.signature} />
+          : !ai && status === 'loading' ? <p>{text.loading}</p>
+          : !ai && status === 'error' ? <div>
+            <p role="alert">{text.error}</p>
+            <button className="link" onClick={generate}>{text.retry}<Underline /></button>
+          </div>
+          : <Sample korean={locale === 'ko'} label={text.example} />}
+        <button className="next" aria-label={text.next} disabled={!vector} onClick={() => move(1)}><Arrow /></button>
+      </div>
+      <div className="dots" aria-hidden="true">
+        {[0, 1, 2].map(i => <i key={i} className={i === index ? 'selected' : ''} />)}
+      </div>
+      {!ai && <span className="sr-only" role="status">
+        {vector ? text[mode] + ' ' + (index + 1) + ' / 3' : status === 'loading' ? text.loading : ''}
+      </span>}
+      <button ref={saveButton} className="action save" disabled={!vector} onClick={() => go('save')}>
+        <Seal />{text.save}
+      </button>
+      <button className="link change" onClick={() => go('input')}>{text.change}<Underline /></button>
+    </section>
+    {step === 'save' && vector &&
+      <SaveDialog text={text} vector={vector} filename={`inky-${mode}-0${index + 1}`} close={() => history.back()} />}
+  </main>
+}

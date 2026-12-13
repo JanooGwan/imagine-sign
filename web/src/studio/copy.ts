@@ -1,0 +1,38 @@
+export const copy = {
+  ko: {
+    title: 'INKY · 나만의 싸인',
+    question: ['어떤 이름으로', '싸인을 만들까요?'],
+    sample: '김하늘', example: '싸인 예시', signature: '나만의 싸인',
+    script: '필기체', design: '디자인', ai: 'AI', mode: '싸인 방식',
+    create: '만들기', save: '저장하기', change: '이름 바꾸기',
+    previous: '이전', next: '다음', close: '닫기', retry: '다시 시도',
+    invalid: "한글이나 영문으로 1~24자를 입력해 주세요. 띄어쓰기, -와 '는 글자 사이에만 쓸 수 있어요.",
+    unavailable: '이 버전에서는 AI 기능을 사용할 수 없어요.',
+    back: '필기체로 돌아가기',
+    loading: '글씨를 준비하고 있어요.',
+    error: '글씨를 불러오지 못했어요.',
+    reminder: '새로고침하면 이름과 싸인이 사라져요.',
+    open: '이미지 열기',
+    saving: '이미지를 준비하고 있어요.',
+    failed: '저장하지 못했어요. 다시 시도해 주세요.',
+  },
+  en: {
+    title: 'INKY · Your Signature',
+    question: ['WHAT NAME SHOULD', 'I SIGN FOR YOU?'],
+    sample: 'Luna Kim', example: 'EXAMPLE SIGNATURE', signature: 'YOUR SIGNATURE',
+    script: 'SCRIPT', design: 'DESIGN', ai: 'AI', mode: 'Signature style',
+    create: 'CREATE', save: 'SAVE', change: 'CHANGE NAME',
+    previous: 'PREVIOUS', next: 'NEXT', close: 'CLOSE', retry: 'RETRY',
+    invalid: 'Enter 1–24 Korean or English letters and separators. Use spaces, hyphens or apostrophes only between letters.',
+    unavailable: 'AI is unavailable in this version.',
+    back: 'BACK TO SCRIPT',
+    loading: 'Preparing the lettering…',
+    error: 'Couldn’t load the lettering.',
+    reminder: 'Refreshing clears your name and signatures.',
+    open: 'OPEN IMAGE',
+    saving: 'Preparing the image…',
+    failed: 'Couldn’t save the image. Please try again.',
+  },
+}
+
+export type Copy = typeof copy.en

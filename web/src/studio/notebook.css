@@ -1,0 +1,287 @@
+@font-face {
+  font-family: Gaegu;
+  src: url('/fonts/gaegu/Gaegu-Regular.ttf');
+  font-display: swap;
+}
+@font-face {
+  font-family: Caveat;
+  src: url('/fonts/caveat/Caveat[wght].ttf');
+  font-display: swap;
+}
+@font-face {
+  font-family: NanumPen;
+  src: url('/fonts/nanumpenscript/NanumPenScript-Regular.ttf');
+  font-display: swap;
+}
+
+:root {
+  --paper: #faf3e8;
+  --ink: #17140f;
+  --muted: #70665a;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='230'%3E%3Cfilter id='paper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.48 .66' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23paper)' opacity='.19' d='M0 0H230V230H0z'/%3E%3C/svg%3E");
+  color: var(--ink);
+  background: #090909;
+  font: 400 100%/1.15 Gaegu, NanumPen, cursive;
+}
+
+* { box-sizing: border-box }
+body, h1, h2, p { margin: 0; font: inherit }
+button, input {
+  appearance: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+button { cursor: pointer; position: relative; touch-action: manipulation }
+button:disabled { cursor: default; opacity: 1; color: var(--muted) }
+:focus-visible { outline: 2px dashed #855626; outline-offset: 2px }
+svg { display: block; pointer-events: none }
+
+#root {
+  display: grid;
+  min-height: 100svh;
+  padding: max(12px, 2svh) 0;
+  place-items: center;
+}
+
+/* All dimensions scale with the paper. Below 960px a single page fills the book. */
+.notebook {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  width: min(94vw, 1320px, max(920px, 151svh));
+  aspect-ratio: 1504 / 914;
+  text-align: center;
+  --left: 27%;
+  --right: 73%;
+}
+.binding { position: absolute; inset: 0; width: 100%; z-index: -3 }
+.paper { fill: var(--paper) }
+.notebook::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 5% / 7%;
+  background: var(--grain), radial-gradient(ellipse, transparent 64%, #a6753010);
+  mix-blend-mode: multiply;
+  clip-path: polygon(0 0, 44% 0, 47% .22%, 49% 1%, 50% 2.5%, 51% 1%, 53% .22%, 56% 0, 100% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+  z-index: -1;
+}
+.notebook::after {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  left: 54%;
+  top: 98.85%;
+  width: 2.25%;
+  height: 4.35%;
+  background: linear-gradient(#000a, transparent), repeating-linear-gradient(88deg, #27231e, #524c42 1px, #28241f 2px);
+  clip-path: polygon(0 0, 100% 2%, 99% 100%, 50% 72%, 0 100%);
+}
+.brand, .language, .mascot, h1, .field, .modes, .action, .result h2, .carousel, .dots, .change, #error, .unavailable {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.brand {
+  top: 6%;
+  left: 8.6%;
+  font-size: 2.48cqw;
+  letter-spacing: .32em;
+  rotate: -3deg;
+}
+.language { left: 92%; top: 5.7%; display: flex; align-items: center; gap: 1.4cqw; font-size: 1.95cqw }
+.language::before { content: '/'; position: absolute; left: 50%; transform: translateX(-50%) }
+.language button { width: 3cqw; letter-spacing: .06em }
+.underline { position: absolute; left: 0; top: 100%; width: 100%; height: .6cqw }
+.language .underline { width: 1.4em; left: 50%; top: calc(50% + .45em); transform: translateX(-50%); height: .26em }
+.mascot { left: 27.35%; top: 16.85%; width: 9cqw }
+h1 { left: var(--left); top: 32.5%; width: 45%; font-size: 3.1cqw }
+:lang(en) h1 { font-size: 2.45cqw; letter-spacing: .03em }
+.field { left: var(--left); top: 43.3%; width: 30.5%; height: 6.3cqw }
+.field input { width: 100%; height: 100%; font-size: 4.1cqw; letter-spacing: .05em }
+.field input::placeholder { color: var(--muted); opacity: 1 }
+.field input:focus { outline: none }
+.field input:focus + .underline { height: .85cqw; color: #805327 }
+.field input:focus-visible { outline: 2px dashed #996933; outline-offset: 2px }
+#error {
+  top: 54%;
+  left: var(--left);
+  width: 40%;
+  max-width: 34em;
+  line-height: 1.05;
+  font-size: max(15px, 1.39cqw);
+  color: #862912;
+  text-wrap: balance;
+  word-break: keep-all;
+}
+@media (width >= 960px) {
+  .editor:has(#error) .field { top: 41% }
+  .editor:has(#error) .modes { top: 62.6% }
+  #error { top: 52%; width: 43% }
+}
+.modes {
+  top: 61%;
+  left: var(--left);
+  width: 34%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.modes button {
+  width: 7cqw;
+  justify-self: center;
+  font-size: 2.15cqw;
+  display: grid;
+  gap: .35cqw;
+  justify-items: center;
+  align-content: center;
+  white-space: nowrap;
+}
+:lang(en) .modes button { font-size: 2cqw; letter-spacing: .04em }
+.modes button:last-child { letter-spacing: .1em }
+.modes svg:first-child { width: 6.5cqw }
+.modes .underline { height: 1.2cqw; transform: rotate(-1.8deg) }
+.action {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  top: 82%;
+  width: 12.6cqw;
+  aspect-ratio: 190 / 194;
+  font-size: 3.05cqw;
+  letter-spacing: -.02em;
+}
+.action:lang(en) { font-size: 2.7cqw; letter-spacing: .03em }
+.create, .unavailable { left: var(--left) }
+.unavailable { top: 82%; width: 36%; font-size: max(17px, 1.95cqw); text-wrap: balance }
+.seal { position: absolute; inset: 0; width: 100% }
+.result:focus { outline: none }
+.result:focus-visible .carousel { outline: 2px dashed #855626; outline-offset: 3px; border-radius: 14px }
+.result h2, .carousel, .dots, .save { left: var(--right) }
+.result h2 {
+  top: 15.4%;
+  display: flex;
+  gap: 2cqw;
+  align-items: center;
+  font-size: 2.9cqw;
+  white-space: nowrap;
+}
+:lang(en) .result h2 { font-size: 2.4cqw; letter-spacing: .07em }
+.result h2 svg { width: 1.5cqw }
+.carousel {
+  top: 41.3%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 44%;
+  height: 33%;
+  left: 74.15%;
+  font-size: max(18px, 2.2cqw);
+  touch-action: pan-y pinch-zoom;
+}
+.carousel button:not(.link) { width: 3.5cqw; display: grid; place-items: center }
+.carousel button svg { width: 1.23cqw }
+.next svg { transform: rotate(180deg) }
+.carousel > svg { width: 86%; height: 100%; min-width: 0 }
+.carousel:has(button:disabled) > svg { color: #4e473f }
+.dots { top: 60.6%; display: flex; gap: 1.35cqw }
+.dots i { display: block; width: .9cqw; aspect-ratio: 1; border: max(2px, .16cqw) solid; border-radius: 49% 51% 52% 48% }
+.dots .selected { background: currentColor }
+.link { display: block; margin-inline: auto; padding: .25em; font-size: inherit }
+.link .underline { height: .25em; top: 90% }
+.change { display: none }
+.save { font-size: 2.75cqw }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+dialog {
+  width: min(88vw, 400px);
+  background: var(--grain), var(--paper);
+  color: var(--ink);
+  padding: 32px 25px 20px;
+  border: 0;
+  border-radius: 28px;
+  font-size: 22px;
+  text-align: center;
+}
+dialog::backdrop { background: #09080796 }
+dialog h2 { font-size: 1.5em }
+dialog p { margin: 12px 0; text-wrap: balance; word-break: keep-all }
+.formats { display: flex; justify-content: center; gap: 20px; margin: 20px 0 }
+.formats button { border: 2px solid; border-radius: 49% 51% 50% 48%; width: 95px; height: 95px; font-size: 1.3em }
+.close { margin-top: 12px; color: var(--muted) }
+
+@media (width < 960px) {
+  .notebook {
+    width: min(94vw, 480px, max(340px, 46svh));
+    aspect-ratio: 470 / 968;
+    background: var(--paper);
+    border-radius: 10.7% / 5.2%;
+    overflow: hidden;
+    --left: 50%;
+    --right: 50%;
+  }
+  .notebook::before { border-radius: inherit; clip-path: none }
+  .binding, .notebook::after, .view .entry-only, .entry .result, .result h2 { display: none }
+  .brand { left: 18%; top: 8.5%; font-size: 7.4cqw; letter-spacing: .24em }
+  .language { left: 82%; top: 8.6%; font-size: 5.5cqw; gap: 1.5cqw }
+  .language button { width: 9cqw }
+  .mascot { left: 50.6%; top: 11%; width: 24cqw }
+  h1 { width: 96%; top: 30.3%; font-size: 10cqw; line-height: 1.4 }
+  h1 span { display: block }
+  :lang(en) h1 { font-size: 8.6cqw; line-height: 1.53 }
+  .field { width: 78%; top: 46.5%; height: 20cqw }
+  .field input { font-size: 12cqw }
+  .field input:lang(en) { font-family: Caveat, Gaegu, NanumPen, cursive; font-size: 14cqw; letter-spacing: 0 }
+  .field .underline { height: 1.65cqw }
+  .field input:focus + .underline { height: 2.2cqw }
+  #error { width: 91%; font-size: max(15px, 4.4cqw); top: 55% }
+  .editor:has(#error) .field { top: 44% }
+  .action { top: 65.6%; width: 36.2cqw; font-size: 9.4cqw }
+  .action:lang(en) { font-size: 8.5cqw }
+  .editor:has(#error) .create { top: 69.5% }
+  .modes { width: 88%; top: 88% }
+  .modes button { font-size: 6.5cqw; width: 19cqw; gap: 1cqw }
+  :lang(en) .modes button { font-size: 5.4cqw }
+  .modes svg:first-child { width: 18cqw }
+  .modes .underline { height: 3.2cqw }
+  .entry .modes .underline { display: none }
+  .entry .modes button[aria-pressed=true]:not(:first-child) .underline { display: block }
+  .view .modes { top: 26% }
+  .view .modes svg:first-child { width: 16.5cqw }
+  .view .modes button { font-size: 6cqw; gap: .5cqw }
+  .view:lang(en) .modes button { font-size: 5.25cqw }
+  .unavailable, .carousel { width: 98%; font-size: 6cqw }
+  .unavailable { top: 66%; padding-inline: 7% }
+  .view .unavailable { top: 53% }
+  .view:has(.unavailable) .carousel, .view:has(.unavailable) .dots, .view:has(.unavailable) .save { display: none }
+  .carousel { left: 50%; top: 49%; height: 24% }
+  .carousel button svg { width: 3.3cqw }
+  .dots { top: 63.5%; gap: 4cqw }
+  .dots i { width: 2.6cqw; border-width: max(2px,.5cqw) }
+  .save { top: 77%; width: 38cqw; font-size: 8.3cqw }
+  .save:lang(en) { font-size: 9.5cqw }
+  .change { display: block; top: 91.5%; left: 50%; font-size: 7.4cqw; white-space: nowrap; margin: 0 }
+  .change:lang(en) { font-size: 6.4cqw; letter-spacing: .05em }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .seal, .modes svg:first-child, .mascot { transition: rotate .25s ease, scale .25s ease }
+  button:enabled:hover .seal { rotate: -8deg; scale: 1.04 }
+  button:enabled:active .seal { scale: .96 }
+  .modes button:hover svg:first-child { rotate: -6deg; scale: 1.07 }
+  .carousel > svg { animation: ink .2s ease-out }
+  @keyframes ink { from { opacity: .4 } }
+}
