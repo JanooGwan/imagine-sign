@@ -1,0 +1,62 @@
+[
+  {
+    "korean": {
+      "family": "Nanum Pen Script",
+      "file": "nanumpenscript/NanumPenScript-Regular.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/nanumpenscript/NanumPenScript-Regular.ttf",
+      "version": "1.10",
+      "sha256": "6f0d1ab29c7894010dc88831fb7a0a51edb79136e450344183de5b1a8b52bd43",
+      "license": "OFL-1.1",
+      "licenseFile": "nanumpenscript/OFL.txt"
+    },
+    "latin": {
+      "family": "Allura",
+      "file": "allura/Allura-Regular.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/allura/Allura-Regular.ttf",
+      "version": "1.110",
+      "sha256": "9c142b2e515832c0dfc4ff8b8ea18f40314943bf937b72e2b23c4661bac14cc6",
+      "license": "OFL-1.1",
+      "licenseFile": "allura/OFL.txt"
+    }
+  },
+  {
+    "korean": {
+      "family": "Nanum Brush Script",
+      "file": "nanumbrushscript/NanumBrushScript-Regular.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/nanumbrushscript/NanumBrushScript-Regular.ttf",
+      "version": "1.100",
+      "sha256": "27ceaf578c96f594cdf07fe0181b251790acbb746a164e45c1f6473f89911a31",
+      "license": "OFL-1.1",
+      "licenseFile": "nanumbrushscript/OFL.txt"
+    },
+    "latin": {
+      "family": "Dancing Script",
+      "file": "dancingscript/DancingScript[wght].ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/dancingscript/DancingScript%5Bwght%5D.ttf",
+      "version": "2.001",
+      "sha256": "21808625578fe8d8cd10cb684be546dca077b27cd03a53a2f1ec11dc743c924c",
+      "license": "OFL-1.1",
+      "licenseFile": "dancingscript/OFL.txt"
+    }
+  },
+  {
+    "korean": {
+      "family": "Single Day",
+      "file": "singleday/SingleDay-Regular.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/singleday/SingleDay-Regular.ttf",
+      "version": "1.00",
+      "sha256": "716ff67a4b0675b35c26d60a4bb83173f7d153ab754474ed36c3369593ca1ca8",
+      "license": "OFL-1.1",
+      "licenseFile": "singleday/OFL.txt"
+    },
+    "latin": {
+      "family": "Caveat",
+      "file": "caveat/Caveat[wght].ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf",
+      "version": "2.000",
+      "sha256": "0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988",
+      "license": "OFL-1.1",
+      "licenseFile": "caveat/OFL.txt"
+    }
+  }
+]
