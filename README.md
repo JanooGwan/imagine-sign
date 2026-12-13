@@ -18,11 +18,23 @@ npm run build -w web
 npm run preview -w web
 ```
 
+## 선택형 AI 생성
+
+운영 VM에서는 [AI 설정](deploy/azure-vm.md#ai-설정)을 따르세요. 로컬에서 시험하려면 Go 1.26과 빌드된 웹 파일이 필요합니다. 루트에 `.env`가 없을 때만 [예시](.env.example)를 복사하고 `OPENAI_API_KEY`를 설정하세요. Vite와 정적 배포는 기본 생성만 지원합니다.
+
+```sh
+npm run build -w web
+(cd api && go run .)
+```
+
+[로컬 편집기](http://localhost:8787/ko/)에서 AI 탭을 열고 스타일을 선택하세요. **AI로 만들기**를 누르면 유료 API를 호출합니다. 생성 결과는 투명 PNG로 저장할 수 있습니다. 철자와 획을 확인한 뒤 사용하세요.
+
 ## 검증
 
 ```sh
 npm run typecheck
 npm test
+(cd api && go test ./...)
 npx playwright install --with-deps chromium webkit
 npx playwright test tests/editor.spec.ts
 ```
@@ -33,7 +45,7 @@ npx playwright test tests/editor.spec.ts
 
 한글 완성형과 영문 대소문자를 섞어 쓸 수 있습니다. 공백, 하이픈, 작은따옴표는 글자 사이에 하나씩 허용합니다. 앞뒤 공백을 지우고 연속 공백을 하나로 줄인 뒤 구분자를 포함해 1~24자여야 합니다.
 
-M1에서는 AI와 광고를 제공하지 않습니다. 이름과 작품은 브라우저 메모리에서 처리하며 서버로 전송하거나 사이트에 영구 저장하지 않습니다. 새로고침하면 사라지므로 필요한 작품을 먼저 저장하세요. 글꼴은 [로컬 파일 목록](web/public/fonts/manifest.json)에서 확인할 수 있으며 각 글꼴 폴더에 라이선스가 있습니다.
+필기체와 디자인은 브라우저에서 처리합니다. AI 탭을 열면 무작위 브라우저 ID로 잔여 횟수를 조회합니다. AI 생성을 확인할 때만 이름과 스타일이 SignPen 서버를 거쳐 OpenAI로 전송됩니다. SignPen은 이름과 작품을 저장하지 않습니다. 새로고침하면 사라지므로 필요한 작품을 먼저 저장하세요. 글꼴은 [로컬 파일 목록](web/public/fonts/manifest.json)에서 확인할 수 있으며 각 글꼴 폴더에 라이선스가 있습니다.
 
 ## GitHub와 배포
 
@@ -51,7 +63,7 @@ bash deploy/check-image.sh
 docker run --rm -p 127.0.0.1:3100:8080 inky:ci
 ```
 
-컨테이너는 `/health`에서 `ok`를 반환한다. 정적 파일과 Nginx 설정만 이미지에 복사한다.
+컨테이너는 `/health`에서 `ok`를 반환한다. 최종 이미지에는 정적 파일과 Go 서버를 포함한다. 키는 이미지에 넣지 않는다.
 
 ## 개발 방식
 
@@ -60,4 +72,4 @@ docker run --rm -p 127.0.0.1:3100:8080 inky:ci
 ## 테스트 배포와 상태 확인
 
 - [모바일 웹 미리보기](docs/mobile-preview.md)는 Chromium과 WebKit 검사 후 커밋별 ZIP을 만든다. main은 수동 실행한다.
-- [상태 확인](.github/workflows/uptime.yml)은 매시 7분, 22분, 37분, 52분에 Meetly와 SignPen을 검사한다. SignPen_PUBLIC_URL 변수로 SignPen HTTPS 주소를 바꾸거나 SignPen_UPTIME_ENABLED를 false로 설정해 예약 검사를 끌 수 있다.
+- [상태 확인](.github/workflows/uptime.yml)은 매시 7분, 22분, 37분, 52분에 Meetly와 SignPen을 검사한다. INKY_PUBLIC_URL 변수로 SignPen HTTPS 주소를 바꾸거나 INKY_UPTIME_ENABLED를 false로 설정해 예약 검사를 끌 수 있다.

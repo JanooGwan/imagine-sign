@@ -53,3 +53,18 @@ python3 deploy/check-vm.py inky:ci
 ```
 
 [Azure Linux 스왑 권장 사항](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/create-swap-file-linux-vm) · [Linux zram](https://docs.kernel.org/admin-guide/blockdev/zram.html) · [Docker 리소스 제한](https://docs.docker.com/engine/containers/resource_constraints/) · [GitHub Actions 실행 조회](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow) · [공개 GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) · [systemd 타이머](https://manpages.ubuntu.com/manpages/noble/en/man5/systemd.timer.5.html)
+
+## AI 설정
+
+배포 스크립트가 실제 서비스 컨테이너에만 설정 디렉터리를 읽기 전용으로 연결한다. 서버는 매 API 요청마다 설정을 다시 읽는다. `sudo nano /etc/signpen/ai/.env`로 기존 파일을 열어 첫 줄의 등호 뒤에 키를 입력하고 저장한다. 나머지 두 줄은 선택 사항이다.
+
+```dotenv
+OPENAI_API_KEY=
+CLIENT_DAILY_LIMIT=2
+GLOBAL_DAILY_LIMIT=10
+```
+
+- 파일 권한은 0640, 소유자는 0:65532로 유지한다. 키를 로그, 셸 명령, 채팅, CI, 프런트엔드 환경변수에 넣지 않는다. 키를 비우면 다음 요청부터 꺼진다. 설정 후 AI 탭을 다시 열어 남은 횟수를 확인한다. 이 조회는 유료 API를 호출하지 않으며 키 유효성도 검사하지 않는다.
+- [GPT-Image-2.6 Flare](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare)를 사용할 수 있는 결제 계정과 프로젝트 권한이 필요하다. 지역과 조직 인증 요건을 확인한다. [Images API](https://developers.openai.com/api/reference/resources/images/methods/generate)에 중간 품질 이미지 한 장을 요청한다. 실패해도 서버가 예약한 횟수는 복구하지 않는다. 자동 재시도는 없다.
+- 한국 자정에 한도를 갱신한다. 브라우저 저장소를 지우면 브라우저 한도는 우회할 수 있다. 전체 한도는 VM의 `/var/lib/signpen/quota/quota.json`에 유지되므로 삭제하지 않는다. 금액 상한이 아니므로 OpenAI 사용량도 확인한다.
+- 도메인 변경 시 Caddy, 상태 검사와 함께 [서버 시작 옵션](../Dockerfile)의 `-origin`도 실제 HTTPS 출처로 변경한다.
