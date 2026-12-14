@@ -1,18 +1,12 @@
 package main
 
-import (
-	"hash/fnv"
-	"slices"
-	"strings"
-	"unicode"
-)
+import "unicode"
 
-// Keep the familiar style IDs. Each is a different construction, including the
-// default: the silhouette and stroke path should change, not just pen weight.
+// Each style changes the motion of a letter, never adds a symbol.
 var styles = map[string]string{
-	"neat": "Airy and restrained. Open a single oversized tilted loop around a tiny compressed core. Slip back through its lower edge into a long hairline flick. Leave a generous pocket of white inside. No decorations.",
-	"bold": "Explosive and angular. Launch a towering upstroke, fold into two short, tight changes of direction, then cut across the core with one fast diagonal return slash. Let the crossing form a sharp off-centre star-like point. No separate underline.",
-	"cute": "Springy rounded strokes. Turn one loop of the main stroke into a tiny playful doodle such as a two-eared face or a sprouting bud. Share its outline with the initial and flow straight out into a bouncing tail. No detached icon or sticker.",
+	"neat": "Quiet and spare. Skim a low baseline with a forward lean. Reuse the bottom of the first turn as the approach to the next. Short rising taper.",
+	"bold": "Dramatic contrast. Stretch one diagonal out of the main bend to twice the body height. Sweep it back ONCE under the adjoining bend in a tight shallow arc. Keep the rest compact and crisp.",
+	"cute": "Soft and bouncy. Alternate a plump low turn with a smaller raised one. Keep corners softly squared where needed. Let the last stroke skip up briefly. Get all the playfulness from rhythm alone.",
 }
 
 // Unicode precomposed Hangul syllables have 19 leads × 21 vowels × 28 finals.
@@ -27,102 +21,176 @@ func initial(r rune) rune {
 	return unicode.ToUpper(r)
 }
 
-// Prefer the other script in a mixed name, then the next word's initial.
-// In a single word, weave the final shape back through the opening.
-func accents(letters []rune) (rune, rune) {
-	first := letters[0]
-	other := letters[len(letters)-1]
-	joined := false
-	for i := 1; i < len(letters); i++ {
-		r := letters[i]
-		if !unicode.IsLetter(r) {
-			continue
-		}
-		if hangul(r) != hangul(first) {
-			other = r
-			break
-		}
-		if !joined && !unicode.IsLetter(letters[i-1]) {
-			other = r
-			joined = true
-		}
-	}
-	return initial(first), initial(other)
+var entries = [...]string{
+	"open top elbow", "twin top elbows", "open lower elbow", "square turn", "double square turn",
+	"stepped fold", "small box with closed corners", "barred cup", "paired cups", "peak", "twin peaks",
+	"small oval", "capped peak", "paired capped peaks", "ticked peak", "barred elbow", "barred fold",
+	"two posts between bars", "capped small oval",
 }
 
-// Combine consonant and vowel gestures so two names with the same outer
-// initials can still produce different joins.
-func hangulMotion(r rune) string {
-	var entry string
-	switch initial(r) {
-	case 'ㅇ', 'ㅎ':
-		entry = "turn a tiny oval"
-	case 'ㅅ', 'ㅆ', 'ㅈ', 'ㅉ', 'ㅊ':
-		entry = "flick a pointed peak"
-	case 'ㄹ', 'ㅌ', 'ㄷ', 'ㄸ':
-		entry = "double back in a tight fold"
-	case 'ㅁ', 'ㅂ', 'ㅃ', 'ㅍ':
-		entry = "pinch a squared loop"
+// In vowel order from ㅏ to ㅣ. Place horizontal vowels below the lead.
+var vowels = [...]string{
+	"with right tick on a stem", "with right link between stems", "with two right ticks", "with two right links",
+	"with left tick on a stem", "with left tick and twin stems", "with two left ticks", "with two left ticks and twin stems",
+	"above an upturn from a low bar", "with low upturn into a right-ticked stem", "with low upturn into a right link between stems",
+	"with low upturn beside a stem", "above two upturns from a low bar",
+	"above a flat crossbar with a single drop underneath", "with drop from a bar into a left-ticked stem",
+	"with drop from a bar into a left link between stems", "with drop from a bar beside a stem",
+	"above two drops from a bar", "above a flat glide", "with flat glide into a stem", "with plain upright",
+}
+
+func foot(final rune) string {
+	switch final {
+	case 0:
+		return ""
+	case 4, 5, 6: // ㄴ ㄵ ㄶ
+		return ", open lower elbow at the foot"
+	case 8, 9, 10, 11, 12, 13, 14, 15: // ㄹ and its clusters
+		return ", folded foot"
+	case 16, 17, 18, 26: // ㅁ ㅂ ㅄ ㅍ
+		return ", squared foot"
+	case 21, 27: // ㅇ ㅎ
+		return ", round foot"
+	case 19, 20, 22, 23: // ㅅ ㅆ ㅈ ㅊ
+		return ", pointed foot"
 	default:
-		entry = "bend through a sharp elbow"
-	}
-	switch (r - '가') / 28 % 21 {
-	case 8, 12: // ㅗ ㅛ
-		return entry + " and vault upward from a low sweep"
-	case 13, 17: // ㅜ ㅠ
-		return entry + " and drop a long hook from a high cross stroke"
-	case 9, 10, 11, 14, 15, 16, 19: // compound vowels
-		return entry + " and curl around a steep rising stroke"
-	case 18: // ㅡ
-		return entry + " and stretch a flat cross stroke beyond the knot"
-	default:
-		return entry + " and rebound from a tall slanted stem"
+		return ", hooked foot"
 	}
 }
 
 func motion(r rune) string {
 	if hangul(r) {
-		return hangulMotion(r)
+		index := r - '가'
+		lead, vowel := index/(21*28), index/28%21
+		return entries[lead] + " " + vowels[vowel] + foot(index%28)
 	}
 	switch unicode.ToLower(r) {
-	case 'a', 'b', 'c', 'd', 'g', 'o', 'p', 'q':
-		return "squeeze a small oval into a counterclockwise turn"
-	case 'm', 'n', 'r', 'u', 'w':
-		return "bounce through two uneven miniature arches"
-	case 'e', 'f', 'h', 'j', 'k', 'l', 't', 'y':
-		return "fold a narrow hairpin back through the main stem"
+	case 'b', 'd', 'h', 'k', 'l':
+		return "tall stem turning back"
+	case 'g', 'j', 'p', 'q', 'y':
+		return "deep dipping return"
+	case 'f', 't':
+		return "lightly crossed stem"
+	case 'a', 'o':
+		return "small closed bowl"
+	case 'c', 'e':
+		return "open curl"
+	case 'm', 'w':
+		return "double arch"
+	case 'n', 'r', 'u':
+		return "short arch"
+	case 'i':
+		return "quick upright"
+	case 's':
+		return "reverse curve"
 	default:
-		return "snap through a sharp little zigzag"
+		return "angled turn"
 	}
 }
 
-// Use the whole spelling to vary the composition even when initials match.
-// Only the art directions leave the service, never the hash.
-func composition(name string) string {
-	h := fnv.New32a()
-	h.Write([]byte(strings.ToUpper(name)))
-	seed := h.Sum32()
-	balances := [...]string{"Gather the knot low on the left", "Suspend the knot high on the right", "Nest the knot under a wide arch", "Keep a tall narrow knot just right of centre"}
-	exits := [...]string{"sweep up into open space", "turn back in a low arc", "let the finish skim the top edge of the knot", "drop the finish below the knot and lift it sharply"}
-	return balances[seed%4] + " and " + exits[seed>>2%4] + ". "
+// Keep positions in writing order. Prefer a change of script, then a word
+// boundary, then the last letter for the second explicit initial.
+func landmarks(name string) ([]rune, int) {
+	var letters []rune
+	accent, nextWord := -1, -1
+	for _, r := range name {
+		if !unicode.IsLetter(r) {
+			if nextWord == -1 {
+				nextWord = len(letters)
+			}
+			continue
+		}
+		if len(letters) > 0 && accent == -1 && hangul(r) != hangul(letters[0]) {
+			accent = len(letters)
+		}
+		letters = append(letters, r)
+	}
+	if accent == -1 {
+		accent = nextWord
+	}
+	if accent == -1 {
+		accent = len(letters) - 1
+	}
+	return letters, accent
 }
 
-// The validated name is source material for gestures. Supplying the full
-// spelling as a text target leads the image model to typeset it instead.
+// Pass at most three local gestures. Compress remaining letters into a single
+// rhythmic accent so long names don't become a row of tiny characters.
+func strokePlan(name string) string {
+	letters, accent := landmarks(name)
+	last := len(letters) - 1
+	join := accent
+	if join == last {
+		join = last / 2
+	}
+	cue := func(i int) string {
+		r := letters[i]
+		if i != 0 && i != accent {
+			return motion(r)
+		}
+		hint := "from " + string(initial(r))
+		if hangul(r) {
+			hint += " (" + motion(r) + ")"
+		}
+		return hint
+	}
+	plan := "Entry " + cue(0) + ". "
+	if last > 1 {
+		plan += "Join " + cue(join) + ". "
+	}
+	if last > 0 {
+		plan += "Exit " + cue(last) + ". "
+	}
+	if last > 2 {
+		plan += connector(letters, join)
+	}
+	return plan
+}
+
+// Reduce supporting letters to the rise and fall of the connecting line.
+func connector(letters []rune, join int) string {
+	var high, low bool
+	for i := 1; i < len(letters)-1; i++ {
+		if i == join {
+			continue
+		}
+		r := letters[i]
+		if hangul(r) {
+			vowel := (r - '가') / 28 % 21
+			high = high || vowel <= 12 || vowel == 20
+			low = low || (r-'가')%28 != 0 || (vowel >= 13 && vowel <= 17)
+			continue
+		}
+		switch unicode.ToLower(r) {
+		case 'b', 'd', 'f', 'h', 'k', 'l', 't':
+			high = true
+		case 'g', 'j', 'p', 'q', 'y':
+			low = true
+		}
+	}
+	switch {
+	case high && low:
+		return "Let the connector rise and dip. "
+	case high:
+		return "Lift the connector high. "
+	case low:
+		return "Dip the connector below the body. "
+	default:
+		return "Keep the connector low and shallow. "
+	}
+}
+
 func autographPrompt(name, style string) string {
-	letters := []rune(name)
-	first, other := accents(letters)
-	core := slices.DeleteFunc(letters, func(r rune) bool { return !unicode.IsLetter(r) })
-	anchor := "Stretch the skeleton of " + string(first) + " into the dominant stroke. "
-	if first != other {
-		anchor += "Hide a much smaller " + string(other) + " inside that stroke, sharing a crossing. "
-	} else {
-		anchor += "Echo its contour once at a much smaller scale inside the same stroke. "
+	link := "Fuse neighboring bends by extending a single stroke of one directly into the next. "
+	if len([]rune(name)) == 1 {
+		link = "Use just this one letter. Preserve its interior space and invent no neighboring initials. "
 	}
-	return "Design ONE original stage autograph, a distinctive abstract personal mark an artist could sign in two seconds. " +
-		"Use these letter shapes only as hidden construction guides. Fuse them into one asymmetrical, interlocking gesture. " +
-		anchor + "At the join, " + motion(core[(len(core)-1)/2]) + ". " +
-		styles[style] + " " + composition(name) +
-		"Prioritize a memorable silhouette over readability. No readable name, row of letters, separate initials, caption, date or extra writing. Never imitate a real autograph. " +
-		"Fine black ink on a pure white background, natural pressure changes, tapered ends, subtle human irregularity. Landscape composition, centered with at least 10% clear margin on every side. No paper texture, shadows, borders or mockups."
+	return "One original artist's autograph. A compact, fast, highly stylized ligature in fine black ink, as signed by hand on a fan card. " +
+		"Make one distinctive silhouette with a clear diagonal flow, roughly 3 times as wide as tall. " +
+		styles[style] + " " +
+		"Use these as physical clues to a pen route, in order: " + strokePlan(name) +
+		"Abbreviate until recognizable only to someone who knows the name. " + link +
+		"Vary their scale substantially. No gaps between blocks, no row of written syllables or invented lettering. " +
+		"Keep ovals local and small. No surrounding arc, tangled scribble, hearts, stars, faces, icons or extra writing. " +
+		"Hairline upstrokes, slightly heavier downstrokes, crisp tapered tips. Center on a pure white background, landscape, at least 10% clear margin on every side. No texture or shadow."
 }
