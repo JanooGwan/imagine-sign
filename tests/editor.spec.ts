@@ -416,7 +416,7 @@ for (const width of [390, 1440]) {
     const hint = page.getByRole('dialog').locator('.style-hint')
     await expect(hint).toHaveText('낮고 가볍게 이어 써요.')
     await button(page, '화려하게').click()
-    await expect(hint).toHaveText('한 획을 대각선으로 길게 뻗어요.')
+    await expect(hint).toHaveText('아래로 흐르는 획을 길게 빼요.')
     await button(page, '귀엽게').click()
     await expect(hint).toHaveText('둥근 획이 통통 튀듯 이어져요.')
     expect(sent).toEqual([])
