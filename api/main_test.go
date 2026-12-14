@@ -281,7 +281,7 @@ func TestStrokePlanBoundaries(t *testing.T) {
 		}
 	}
 	for _, name := range []string{"뫄린", "Sora", "Mira Vale", "Mira-Vale", "Mi'ra빛Sol", strings.Repeat("힣", 24)} {
-		plan := strokePlan(name)
+		plan := strokePlan(name, "neat")
 		if strings.Contains(plan, name) || (strings.Contains(plan, "Join from ") && strings.Contains(plan, "Exit from ")) || strings.Count(plan, "Join ") > 1 {
 			t.Error("unexpected lettering or extra anchors")
 		}
@@ -309,5 +309,86 @@ func TestShortVowelStem(t *testing.T) {
 	}
 	if !strings.Contains(autographPrompt("뫄민루", "bold"), "low return") {
 		t.Error("missing lower sweep")
+	}
+}
+
+func TestMiddleStroke(t *testing.T) {
+	for _, tc := range []struct {
+		name, shape, vowel string
+	}{
+		{"뮤민루", "closed corners", "plain upright"},
+		{"뮤관루", "open underneath", "right-ticked stem"},
+		{"뮤르민루", "closed corners", "plain upright"},
+		{"뮤르관루", "open underneath", "right-ticked stem"},
+	} {
+		_, join, _ := strings.Cut(strokePlan(tc.name, "neat"), "Join ")
+		join, _, _ = strings.Cut(join, "Entry ")
+		for _, hint := range []string{tc.shape, tc.vowel, "lower elbow"} {
+			if !strings.Contains(join, hint) {
+				t.Errorf("missing middle cue %q", hint)
+			}
+		}
+	}
+}
+
+func TestLowReturnAnchoredToLetter(t *testing.T) {
+	for _, name := range []string{"뮤민루", "뮤관루", "리민민", "A-민"} {
+		prompt := autographPrompt(name, "bold")
+		if strings.Count(prompt, "sweep to the right") != 1 || !strings.Contains(prompt, "extend the lower elbow") {
+			t.Error("expected one sweep from the chosen foot")
+		}
+		for _, style := range []string{"neat", "cute"} {
+			if strings.Contains(autographPrompt(name, style), "extend the lower elbow") {
+				t.Error("sweep leaked into another style")
+			}
+		}
+	}
+	for _, name := range []string{"뮤미루", "뮤말루", "Mira Vale"} {
+		if strings.Contains(autographPrompt(name, "bold"), "extend the lower elbow") {
+			t.Error("invented a final consonant")
+		}
+	}
+}
+
+func TestSweepPosition(t *testing.T) {
+	for _, tc := range []struct{ name, point string }{
+		{"민", "the lower elbow at the entry"},
+		{"뮤민", "the lower elbow at the exit"},
+		{"민민민", "the lower elbow at the join"},
+		{"뮤말루", "the bottom edge of the folded foot at the join"},
+		{"뮤미루", "the horizontal bar at the exit"},
+		{"뮤르민루", "the lower elbow at the join"},
+		{"Mira Vale", "an existing low stroke"},
+	} {
+		if !strings.Contains(strokePlan(tc.name, "bold"), "extend "+tc.point) {
+			t.Errorf("missing sweep at %s", tc.point)
+		}
+	}
+}
+
+func TestOpenCornerAndVowel(t *testing.T) {
+	for _, r := range []rune{'가', '과', '관', '완', '민'} {
+		if strings.Contains(motion(r), "below the corner") != (r == '과' || r == '관') {
+			t.Error("incorrect corner placement for vowel")
+		}
+	}
+	for _, name := range []string{"Mi-관", "관A모", "M관L", "관"} {
+		if strings.Contains(strokePlan(name, "bold"), "Shape the middle first") {
+			t.Error("three-part Korean layout applied outside its scope")
+		}
+	}
+}
+
+func TestCornerUsesSecondInitial(t *testing.T) {
+	for _, name := range []string{"뮤관루", "뮤괘루", "뮤괴루", "뮤권루", "뮤궤루", "뮤귀루"} {
+		plan := strokePlan(name, "bold")
+		if !strings.Contains(plan, "Join from ㄱ") || !strings.Contains(plan, "Entry from ㅁ") || strings.Contains(plan, "ㄹ") {
+			t.Error("use the second initial to retain an open corner")
+		}
+	}
+	for _, name := range []string{"뮤관-루", "뮤관A", "뮤민루"} {
+		if strings.Contains(strokePlan(name, "bold"), "Join from ㄱ") {
+			t.Error("do not displace a word or script boundary")
+		}
 	}
 }
