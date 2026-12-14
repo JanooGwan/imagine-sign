@@ -105,11 +105,21 @@ export function AIImage({ file, alt }: { file: Blob; alt: string }) {
   return <img className="ai-image" ref={image} alt={alt} />
 }
 
-const strokes = {
-  neat: 'M6 27C25 2 47 0 33 16S5 38 12 29Q23 20 38 25Q44 26 52 16Q42 35 57 23Q63 17 62 22Q60 28 75 21',
-  bold: 'M4 14Q56 -6 25 16L14 28L46 10L33 29L57 9L46 25L67 14Q79 7 72 17Q68 26 11 34Q50 23 74 30',
-  cute: 'M6 26C3 21 19 13 22 19C25 27 15 31 18 23Q29 10 32 20T44 21Q47 17 50 24T67 26C44 7 65 5 65 16C71 1 85 8 67 26',
+// Original illustrations of each stroke path, independent of the typed name.
+const strokes: Record<Style, string> = {
+  neat: 'M8 29C-2 17 27 -1 40 6C53 13 28 38 19 33C12 28 38 11 48 17C54 21 40 28 39 25C37 22 54 14 53 18C51 24 48 27 59 18Q58 23 64 19C72 14 69 10 66 15Q64 19 76 12M55 11l2 -2',
+  bold: 'M5 27C14 20 42 1 36 7L16 35L53 10L34 31Q43 22 51 24L58 19L55 25L68 4L63 30L51 10L76 17C56 22 25 27 9 34M8 18Q27 8 46 5',
+  cute: 'M5 28C19 10 34 28 17 32C4 35 12 15 19 14C15 1 23 7 26 11C32 0 37 6 34 14C47 25 27 35 19 27C15 22 39 22 47 26C59 33 65 17 59 18C53 19 48 37 74 21M22 18l.1 1M30 17l.1 1M25 20q2 2 3 -1M66 12q-6 -6 -7 -2q0 3 8 6q6 -8 2 -8q-2 0 -3 4',
 }
+
+export function AIExample({ style, label }: { style: Style; label?: string }) {
+  return <svg viewBox="0 0 80 40" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"
+    strokeWidth={(style === 'bold' ? 2 : 1.4) * (label ? .55 : 1)}
+    role={label ? 'img' : undefined} aria-label={label} aria-hidden={!label}>
+    <path d={strokes[style]} />
+  </svg>
+}
+
 export function AIOptions({ text, quota, style, choose, submit, close }: {
   text: Copy; quota: Quota; style: Style; choose: (s: Style) => void
   submit: () => void; close: () => void
@@ -125,11 +135,11 @@ export function AIOptions({ text, quota, style, choose, submit, close }: {
     <h2 id="ai-title">{text.pick}</h2>
     <div className="swatches">
       {(['neat','bold','cute'] as const).map(s => <button type="button" key={s} aria-pressed={style === s} onClick={() => choose(s)}>
-        <svg viewBox="0 0 80 40" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"
-          strokeWidth={s === 'bold' ? 2.6 : 1.7} aria-hidden="true"><path d={strokes[s]} /></svg>
+        <AIExample style={s} />
         {text[s]}
       </button>)}
     </div>
+    <p className="style-hint" aria-live="polite">{text.gesture[style]}</p>
     <p>{text.left} {quota.remaining}</p>
     <p className="notice" id="consent">{text.consent}</p>
     <details><summary>{text.privacy}</summary><p className="notice">{text.retention}</p></details>
