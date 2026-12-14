@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SignPen · 싸인 비교</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0; color:#223a32; background:#e2eae2; font:15px/1.6 system-ui,sans-serif; word-break:keep-all}
+main {max-width:1180px; margin:5vh auto; padding:clamp(14px,3vw,40px)}
+header,nav {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px}
+b {font:italic bold 29px Georgia,serif; letter-spacing:-1px}
+h1 {font-size:22px; margin:20px 0}
+section {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:14px}
+article,details {background:#fffdf7; padding:18px; border-radius:15px; box-shadow:0 2px 3px #173c3014; min-width:0}
+h2 {margin:0; font:italic 23px Georgia,serif}
+figure {margin:0; display:grid; place-items:center; height:220px}
+svg {width:100%; max-width:100%; height:208px}
+.small svg {width:160px; height:132px}
+button,a,summary,label {font:inherit; color:inherit; cursor:pointer; padding:10px; min-height:44px}
+button {border:0; border-radius:9px; background:#dce9df}
+button:hover {background:#c4daca}
+input {accent-color:#235848}
+nav {border-top:1px solid #dfdfd6; padding-top:12px}
+a {text-underline-offset:4px}
+details {margin-top:18px; padding:6px 14px}
+textarea {width:100%; font:13px/1.5 monospace; padding:10px; resize:vertical}
+[role=alert] {color:#932c15}
+</style>
+<main>
+<header><b>SignPen</b><label><input id="small" type="checkbox"> 160px로 비교</label></header>
+<h1>싸인 비교</h1>
+<section></section>
+<p>선이 뭉치는 곳과 글자 안에 남은 여백을 비교해 보세요. 획 순서를 따라 그릴 때 손이 어디서 멈추나요?</p>
+<details>
+<summary>경로 편집</summary>
+<p>예제는 가상 필명 ‘뫄린’입니다. 각 시안의 배열에 한 획씩 입력하세요. 절대 좌표 M으로 시작하고 선 L, 곡선 Q 또는 C를 매번 써 주세요. 시안은 1~6개까지 비교할 수 있어요.</p>
+<textarea rows="11" aria-label="시안별 SVG 경로 JSON" spellcheck="false"></textarea>
+<button id="apply">비교하기</button> <button id="reset">예제 복원</button>
+<p role="alert"></p>
+</details>
+</main>
+<template><article><h2></h2><figure></figure><nav><button>획 순서</button><a>SVG 저장</a></nav></article></template>
+<script>
+const example = [
+  [
+    "M-30 142 C-21 159 75 67 98 81 L69 114 L23 131 L46 88",
+    "M48 127 L43 154",
+    "M3 169 Q64 142 136 136",
+    "M155 60 C130 111 70 217 121 157 Q145 128 178 107",
+    "M176 96 Q212 85 232 86 L196 113 L224 112 Q181 146 241 129",
+    "M276 69 L233 151",
+    "M178 156 Q146 199 215 175 C259 160 351 151 370 163 Q381 171 331 177"
+  ],
+  [
+    "M61 85 Q87 71 116 66 L97 98 L59 108 Q65 81 79 70",
+    "M86 107 L80 130",
+    "M40 152 Q115 108 170 126",
+    "M177 -23 C202 23 53 248 81 182 C95 147 175 99 202 106 L176 126 L204 119 Q167 155 222 135",
+    "M252 83 L223 156",
+    "M176 152 C122 214 252 133 247 172 C242 216 137 268 120 243 Q109 226 185 205"
+  ],
+  [
+    "M49 87 L26 133 Q51 122 77 118 L105 77 Q67 78 31 97",
+    "M60 123 L54 148",
+    "M4 169 Q64 139 140 128",
+    "M150 69 Q80 223 113 158 Q133 122 188 96 L225 80 L187 114 L211 109 Q183 147 244 110",
+    "M272 35 Q225 140 231 134",
+    "M174 143 C147 192 266 114 294 135 C348 178 46 255 14 211 Q-1 186 141 174"
+  ]
+]
+const select = q => document.querySelector(q)
+const sheet = select('section'), input = select('textarea'), ns = 'http://www.w3.org/2000/svg'
+const svgElement = tag => document.createElementNS(ns,tag)
+let links = []
+
+// Accept only explicit absolute commands and finite coordinates, never SVG markup.
+function validate(d) {
+  if (typeof d !== 'string' || d.length>2400 || !/^[MLQC0-9.,\s-]+$/.test(d)) throw Error()
+  const words=d.trim().replaceAll(',',' ').replace(/([MLQC])/g,' $1 ').trim().split(/\s+/)
+  if (words[0]!=='M' || words.length<6) throw Error()
+  for(let i=0;i<words.length;) {
+    const command=words[i++]
+    if (command==='M' && i!==1) throw Error()
+    const count={M:2,L:2,Q:4,C:6}[command]
+    if (!count) throw Error()
+    for(let k=0;k<count;k++){
+      const v=words[i++]
+      if (!/^-?\d+(\.\d+)?$/.test(v) || Math.abs(Number(v))>4096) throw Error()
+    }
+  }
+  return words.join(' ')
+}
+
+// Make a tapered outline on both sides of the centreline. Width follows
+// direction and pen lift. These are simulated pressures, not sensor data.
+function ink(path,unit) {
+  const length=path.getTotalLength()
+  const n=Math.max(2, Math.min(900, Math.ceil(length/unit*3)))
+  const points=Array.from({length:n+1},(_,i)=>path.getPointAtLength(length*i/n))
+  const left=[], right=[]
+  points.forEach(({x,y},i)=>{
+    const a=points[Math.max(0,i-1)], b=points[Math.min(n,i+1)]
+    const dx=b.x-a.x, dy=b.y-a.y, speed=Math.hypot(dx,dy) || 1
+    const taper=.2+.8*Math.min(1,Math.sqrt(i/n*12),Math.sqrt((n-i)/n*7))
+    const r=unit*(.52+.23*dy/speed)*taper
+    const edge=k=>[(x-k*dy/speed).toPrecision(6),(y+k*dx/speed).toPrecision(6)].join(',')
+    left.push(edge(r))
+    right.push(edge(-r))
+  })
+  function draw(fraction) {
+    const count=Math.ceil((n+1)*Math.min(1,fraction))
+    path.setAttribute('d', count<=1 ? '' :
+      'M'+left.slice(0,count).join('L')+'L'+right.slice(0,count).reverse().join('L')+'Z')
+  }
+  draw(1)
+  return {draw, duration:Math.min(2400,length/unit*8)+135}
+}
+
+function card(lines,i) {
+  if (!Array.isArray(lines) || !lines.length || lines.length>40) throw Error()
+  const item=select('template').content.firstElementChild.cloneNode(true)
+  const svg=svgElement('svg'), title=String.fromCharCode(65+i)
+  item.querySelector('h2').textContent=title
+  item.querySelector('figure').append(svg)
+  svg.setAttribute('xmlns',ns)
+  svg.setAttribute('fill','#17201f')
+  const paths=lines.map(line=>{
+    const path=svgElement('path')
+    path.setAttribute('d',validate(line))
+    svg.append(path)
+    if (!(path.getTotalLength()>0)) throw Error()
+    return path
+  })
+  // Compute bounds in a rendered SVG. Hidden or detached nodes may report an empty box.
+  document.body.append(svg)
+  const {x,y,width,height}=svg.getBBox()
+  item.querySelector('figure').append(svg)
+  const unit=Math.max(width,height)/100
+  svg.setAttribute('viewBox',[x-unit*5,y-unit*5,width+unit*10,height+unit*10].join(' '))
+  const strokes=paths.map(path=>ink(path,unit))
+  const link=item.querySelector('a')
+  link.download='signpen-'+title+'.svg'
+  link.href=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}))
+  links.push(link.href)
+  const button=item.querySelector('button')
+  let frame
+  function stop(){
+    cancelAnimationFrame(frame)
+    frame=undefined
+    strokes.forEach(stroke=>stroke.draw(1))
+    button.textContent='획 순서'
+  }
+  button.onclick=()=>{
+    if (frame!==undefined) return stop()
+    button.textContent='멈추기'
+    strokes.forEach(stroke=>stroke.draw(0))
+    let start=performance.now(), index=0
+    function tick(now){
+      if (!item.isConnected) return
+      const stroke=strokes[index]
+      const progress=(now-start)/stroke.duration
+      stroke.draw(progress)
+      if (progress>=1) {
+        if (++index===strokes.length) return stop()
+        start=now+100
+      }
+      frame=requestAnimationFrame(tick)
+    }
+    frame=requestAnimationFrame(tick)
+  }
+  return item
+}
+function apply() {
+  const prior=links
+  links=[]
+  try {
+    const data=JSON.parse(input.value)
+    if (!Array.isArray(data) || !data.length || data.length>6) throw Error()
+    sheet.replaceChildren(...data.map(card))
+    prior.forEach(url=>URL.revokeObjectURL(url))
+    select('[role=alert]').textContent=''
+  } catch {
+    links.forEach(url=>URL.revokeObjectURL(url))
+    links=prior
+    select('[role=alert]').textContent='경로를 확인해 주세요. 한 획에는 M을 한 번만 쓰고 길이가 있는 선이나 곡선을 이어 주세요.'
+  }
+}
+function reset(){input.value=JSON.stringify(example,null,2);apply()}
+select('#apply').onclick=apply
+select('#reset').onclick=reset
+select('#small').onchange=e=>sheet.classList.toggle('small',e.target.checked)
+reset()
+</script>
+</html>
