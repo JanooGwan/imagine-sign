@@ -4,8 +4,8 @@ import "unicode"
 
 // Each style changes the motion of a letter, never adds a symbol.
 var styles = map[string]string{
-	"neat": "Quiet and spare. Skim a low baseline with a forward lean. Reuse the bottom of the first turn as the approach to the next. Short rising taper.",
-	"bold": "Dramatic contrast. Stretch one diagonal out of the main bend to twice the body height. Sweep it back ONCE under the adjoining bend in a tight shallow arc. Keep the rest compact and crisp.",
+	"neat": "Quiet and spare. Glide along a low baseline with a slight forward lean. Leave air between turns. Finish with a short rising taper.",
+	"bold": "Dramatic contrast. Lean one diagonal forward within the height of the letter body. Extend the low return of an existing stroke in a long, shallow sweep to the right. Keep the rest compact and crisp.",
 	"cute": "Soft and bouncy. Alternate a plump low turn with a smaller raised one. Keep corners softly squared where needed. Let the last stroke skip up briefly. Get all the playfulness from rhythm alone.",
 }
 
@@ -36,7 +36,7 @@ var vowels = [...]string{
 	"with low upturn beside a stem", "above two upturns from a low bar",
 	"above a flat crossbar with a single drop underneath", "with drop from a bar into a left-ticked stem",
 	"with drop from a bar into a left link between stems", "with drop from a bar beside a stem",
-	"above two drops from a bar", "above a flat glide", "with flat glide into a stem", "with plain upright",
+	"above two drops from a bar", "above a flat glide", "with flat glide into a stem", "with a short plain upright level with the lead, softly rounded at the top",
 }
 
 func foot(final rune) string {
@@ -157,7 +157,7 @@ func connector(letters []rune, join int) string {
 		r := letters[i]
 		if hangul(r) {
 			vowel := (r - '가') / 28 % 21
-			high = high || vowel <= 12 || vowel == 20
+			high = high || vowel <= 12
 			low = low || (r-'가')%28 != 0 || (vowel >= 13 && vowel <= 17)
 			continue
 		}
@@ -172,7 +172,7 @@ func connector(letters []rune, join int) string {
 	case high && low:
 		return "Let the connector rise and dip. "
 	case high:
-		return "Lift the connector high. "
+		return "Give the connector a gentle rise. "
 	case low:
 		return "Dip the connector below the body. "
 	default:
@@ -181,16 +181,14 @@ func connector(letters []rune, join int) string {
 }
 
 func autographPrompt(name, style string) string {
-	link := "Fuse neighboring bends by extending a single stroke of one directly into the next. "
+	link := "Lean, abbreviate and share strokes across the name, varying height and spacing. Allow natural pen lifts between turns. "
 	if len([]rune(name)) == 1 {
 		link = "Use just this one letter. Preserve its interior space and invent no neighboring initials. "
 	}
-	return "One original artist's autograph. A compact, fast, highly stylized ligature in fine black ink, as signed by hand on a fan card. " +
-		"Make one distinctive silhouette with a clear diagonal flow, roughly 3 times as wide as tall. " +
-		styles[style] + " " +
-		"Use these as physical clues to a pen route, in order: " + strokePlan(name) +
-		"Abbreviate until recognizable only to someone who knows the name. " + link +
-		"Vary their scale substantially. No gaps between blocks, no row of written syllables or invented lettering. " +
-		"Keep ovals local and small. No surrounding arc, tangled scribble, hearts, stars, faces, icons or extra writing. " +
-		"Hairline upstrokes, slightly heavier downstrokes, crisp tapered tips. Center on a pure white background, landscape, at least 10% clear margin on every side. No texture or shadow."
+	return "Draw ONE original handwritten stage autograph, like a quick personal signing with a fine black ink pen. " +
+		"Someone who knows the name should recognize traces of it. " + link +
+		"Follow these local bends from left to right, not separate printed characters. " +
+		strokePlan(name) + styles[style] + " " +
+		"Keep the letter body dominant. Each oval stays within its own letter, never enclosing another stroke group. No enclosing swoosh, tangled scribble, hearts, stars, faces, icons or extra writing. " +
+		"Natural pen pressure, thin upstrokes, subtly heavier downstrokes and tapered tips. Center on a pure white background, landscape, at least 10% clear margin on every side. No texture or shadow."
 }

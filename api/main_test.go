@@ -292,3 +292,22 @@ func TestStrokePlanBoundaries(t *testing.T) {
 		}
 	}
 }
+
+func TestShortVowelStem(t *testing.T) {
+	for style := range styles {
+		for _, name := range []string{"민", "뫄민루", "뫄루민솜"} {
+			prompt := autographPrompt(name, style)
+			for _, retired := range []string{"twice the body height", "No gaps between blocks", "Lift the connector high"} {
+				if strings.Contains(prompt, retired) {
+					t.Errorf("%s still directs a spike or forced join", style)
+				}
+			}
+		}
+		if !strings.Contains(autographPrompt("뫄민루", style), "plain upright level with the lead") {
+			t.Errorf("%s lost the stem height constraint", style)
+		}
+	}
+	if !strings.Contains(autographPrompt("뫄민루", "bold"), "low return") {
+		t.Error("missing lower sweep")
+	}
+}
