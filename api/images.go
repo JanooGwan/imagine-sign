@@ -11,20 +11,12 @@ import (
 	"net/http"
 )
 
-var styles = map[string]string{
-	"neat": "Elegant legible penmanship, slender flowing lines, a graceful capital and a tapered tail.",
-	"bold": "An expressive autograph with dramatic angular joins, athletic changes of pressure and one sweeping underline.",
-	"cute": "Rounded buoyant handwriting with a small open heart integrated into the last stroke.",
-}
 var errImage = errors.New("invalid provider response")
 
 func openAI(endpoint string) generator {
 	client := http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	return func(ctx context.Context, c config, i input) ([]byte, error) {
-		prompt := "Draw an original autograph in pure black ink on a completely white background. " +
-			"Write only the exact name below, once, on one line. Keep the script, Hangul syllable order, spelling, case and punctuation. " +
-			"No references to existing signatures. Center it with 10% clear margins. No other text, paper texture, shadows, borders or mockups. " +
-			styles[i.Style] + "\nName: " + i.Name
+		prompt := autographPrompt(i.Name, i.Style)
 		body, _ := json.Marshal(map[string]any{"model": "gpt-image-2.6-flare", "prompt": prompt, "n": 1, "size": "1536x1024", "quality": "medium", "output_format": "png"})
 		req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(body))
 		if err != nil {

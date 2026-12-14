@@ -145,7 +145,7 @@ func TestImagesContractAndAlpha(t *testing.T) {
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
-		if r.Header.Get("Authorization") != "Bearer fake-key" || r.Method != "POST" || body["model"] != "gpt-image-2.6-flare" || body["n"] != float64(1) || !strings.Contains(body["prompt"].(string), "김하늘") {
+		if r.Header.Get("Authorization") != "Bearer fake-key" || r.Method != "POST" || body["model"] != "gpt-image-2.6-flare" || body["n"] != float64(1) || strings.Contains(body["prompt"].(string), sample().Name) || !strings.Contains(body["prompt"].(string), "ㄱ") {
 			t.Error("wrong payload")
 		}
 		fmt.Fprintf(w, `{"data":[{"b64_json":"%s"}]}`, base64.StdEncoding.EncodeToString(original.Bytes()))
@@ -163,5 +163,38 @@ func TestImagesContractAndAlpha(t *testing.T) {
 	_, _, _, b := img.At(400, 500).RGBA()
 	if a != 0 || b == 0 {
 		t.Fatal("alpha conversion")
+	}
+}
+
+func TestAutographBrief(t *testing.T) {
+	for _, tc := range []struct {
+		name, style, first, second, feature string
+	}{
+		{"라온별", "neat", "ㄹ", "ㅂ", "loop"},
+		{"Mira Vale", "bold", "M", "V", "slash"},
+		{"별-Luna", "cute", "ㅂ", "L", "doodle"},
+		{"Kira빛Sol", "neat", "K", "ㅂ", "loop"},
+		{"힣", "bold", "ㅎ", "", "slash"},
+		{"O'Nova", "cute", "O", "N", "doodle"},
+	} {
+		prompt := autographPrompt(tc.name, tc.style)
+		for _, part := range []string{"skeleton of " + tc.first, tc.feature, "white background", "black ink"} {
+			if !strings.Contains(prompt, part) {
+				t.Errorf("%s missing %q", tc.style, part)
+			}
+		}
+		if tc.second != "" && !strings.Contains(prompt, "smaller "+tc.second+" inside") {
+			t.Errorf("wrong secondary initial for %s", tc.style)
+		}
+		for _, old := range []string{tc.name, "exact name", "legible penmanship", "syllable order"} {
+			if strings.Contains(prompt, old) {
+				t.Errorf("literal lettering in %s", tc.style)
+			}
+		}
+	}
+	for _, pair := range [][2]string{{"가", "고"}, {"라온별", "라솔별"}, {"Sora", "Sera"}, {"Marina", "Karina"}, {"Mara Vale", "Mara Vane"}, {"A", "Z"}} {
+		if autographPrompt(pair[0], "neat") == autographPrompt(pair[1], "neat") {
+			t.Error("lost name-specific detail")
+		}
 	}
 }
