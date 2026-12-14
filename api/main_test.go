@@ -145,7 +145,7 @@ func TestImagesContractAndAlpha(t *testing.T) {
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body map[string]any
 		json.NewDecoder(r.Body).Decode(&body)
-		if r.Header.Get("Authorization") != "Bearer fake-key" || r.Method != "POST" || body["model"] != "gpt-image-2.6-flare" || body["n"] != float64(1) || strings.Contains(body["prompt"].(string), sample().Name) || !strings.Contains(body["prompt"].(string), "ㄱ") {
+		if r.Header.Get("Authorization") != "Bearer fake-key" || r.Method != "POST" || body["model"] != "gpt-image-2.6-flare" || body["n"] != float64(1) || strings.Contains(body["prompt"].(string), sample().Name) || !strings.Contains(body["prompt"].(string), "김") {
 			t.Error("wrong payload")
 		}
 		fmt.Fprintf(w, `{"data":[{"b64_json":"%s"}]}`, base64.StdEncoding.EncodeToString(original.Bytes()))
@@ -168,27 +168,40 @@ func TestImagesContractAndAlpha(t *testing.T) {
 
 func TestAutographBrief(t *testing.T) {
 	for _, tc := range []struct {
-		name, style, first, second, feature string
+		name, start, finish string
 	}{
-		{"라온별", "neat", "ㄹ", "ㅂ", "loop"},
-		{"Mira Vale", "bold", "M", "V", "slash"},
-		{"별-Luna", "cute", "ㅂ", "L", "doodle"},
-		{"Kira빛Sol", "neat", "K", "ㅂ", "loop"},
-		{"힣", "bold", "ㅎ", "", "slash"},
-		{"O'Nova", "cute", "O", "N", "doodle"},
+		{"라온별", "라", "별"},
+		{"Mira Vale", "Mi", "V"},
+		{"별-Luna", "별", "L"},
+		{"Kira빛Sol", "Ki", "빛"},
+		{"하늘", "하", "ㄴ"},
+		{"힣", "힣", ""},
+		{"O'Nova", "O", "N"},
+		{"Luna", "Lu", "a"},
+		{"A", "A", ""},
+		{"가가", "가", "ㄱ"},
+		{"Z-Z", "Z", "Z"},
 	} {
-		prompt := autographPrompt(tc.name, tc.style)
-		for _, part := range []string{"skeleton of " + tc.first, tc.feature, "white background", "black ink"} {
-			if !strings.Contains(prompt, part) {
-				t.Errorf("%s missing %q", tc.style, part)
+		for style, feature := range map[string]string{"neat": "ligature", "bold": "slash", "cute": "doodle"} {
+			prompt := autographPrompt(tc.name, style)
+			for _, part := range []string{"opening «" + tc.start + "»", feature, "white background", "black ink"} {
+				if !strings.Contains(prompt, part) {
+					t.Errorf("%s missing %q", style, part)
+				}
 			}
-		}
-		if tc.second != "" && !strings.Contains(prompt, "smaller "+tc.second+" inside") {
-			t.Errorf("wrong secondary initial for %s", tc.style)
-		}
-		for _, old := range []string{tc.name, "exact name", "legible penmanship", "syllable order"} {
-			if strings.Contains(prompt, old) {
-				t.Errorf("literal lettering in %s", tc.style)
+			if tc.finish == "" && strings.Contains(prompt, "closing «") {
+				t.Error("invented a second letter")
+			}
+			if tc.finish != "" && !strings.Contains(prompt, "closing «"+tc.finish+"»") {
+				t.Errorf("missing ending for %s", tc.name)
+			}
+			if len([]rune(tc.name)) > 1 && strings.Contains(prompt, tc.name) {
+				t.Error("sent complete spelling")
+			}
+			for _, old := range []string{"exact name", "No readable name", "abstract personal mark", "oversized tilted loop", "tiny compressed core"} {
+				if strings.Contains(prompt, old) {
+					t.Errorf("obsolete prompt %q", old)
+				}
 			}
 		}
 	}
