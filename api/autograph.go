@@ -1,6 +1,9 @@
 package main
 
-import "unicode"
+import (
+	"strings"
+	"unicode"
+)
 
 // Each style changes the motion of a letter, never adds a symbol.
 var styles = map[string]string{
@@ -23,19 +26,21 @@ func initial(r rune) rune {
 
 var entries = [...]string{
 	"one unbranched top-right corner, open underneath", "twin top elbows", "open lower elbow", "square turn", "double square turn",
-	"stepped fold", "a compact slanted square with closed corners and a clear white center", "barred cup", "paired cups", "peak", "twin peaks",
-	"small oval", "capped peak", "paired capped peaks", "ticked peak", "barred elbow", "barred fold",
-	"two posts between bars", "capped small oval",
+	"stepped fold", "a compact slanted square with closed corners, clear center and no extra top stroke", "barred cup", "paired cups", "peak", "twin peaks",
+	"small oval", "a low cap over short legs", "paired capped peaks", "a short accent above a capped peak", "barred elbow", "barred fold",
+	"two posts between bars", "a short dash over a bar and one oval below it",
 }
 
 // In vowel order from ㅏ to ㅣ. Place horizontal vowels below the lead.
 var vowels = [...]string{
-	"with right tick on a stem", "with right link between stems", "with two right ticks", "with two right links",
-	"with left tick on a stem", "with left tick and twin stems", "with two left ticks", "with two left ticks and twin stems",
-	"above an upturn from a low bar", "above a low upturn into a right-ticked stem", "with low upturn into a right link between stems",
-	"with low upturn beside a stem", "above two upturns from a low bar",
-	"above a flat crossbar with a single drop underneath", "with drop from a bar into a left-ticked stem",
-	"with drop from a bar into a left link between stems", "with drop from a bar beside a stem",
+	"with one short right tick on a stem", "with right link between stems", "with two right ticks", "with two right links",
+	"with one short left tick on a stem", "with left tick and twin stems", "with two left ticks", "with two left ticks and twin stems",
+	"above one upturn from a low bar",
+	"above a low upturn into a right-ticked stem (one short tick pointing up from the bar, one separate right-facing tick on the adjacent stem)",
+	"with one upturn and a right link between stems",
+	"with one low upturn beside a plain stem", "above two upturns from a low bar",
+	"above a flat crossbar with a single drop underneath", "with one drop below a bar and a short left tick on the adjacent stem",
+	"with one drop and a left link between stems", "with one drop from a bar beside a plain stem",
 	"above two drops from a bar", "above a flat glide", "with flat glide into a stem", "with one short plain upright level with the lead, just to its right, softly rounded at the top",
 }
 
@@ -77,7 +82,7 @@ func motion(r rune) string {
 		shape := entries[lead] + " " + vowels[vowel]
 		if vowel == 9 && leads[lead] == 'ㄱ' {
 			// Keep the ㅗ part of ㅘ distinct from the open corner above it.
-			shape += " (below the corner, a low horizontal with one short tick pointing up. Place a short vertical with a right-facing tick beside it)"
+			shape += ", keeping the bar below the corner"
 		}
 		return shape + foot(index%28)
 	}
@@ -107,11 +112,13 @@ func motion(r rune) string {
 
 // Keep positions in writing order. Prefer a change of script, then a word
 // boundary, then the last letter for the second explicit initial.
-func landmarks(name string) ([]rune, int) {
+func landmarks(name string) ([]rune, int, map[int]bool) {
+	wordStarts := make(map[int]bool)
 	var letters []rune
 	accent, nextWord := -1, -1
 	for _, r := range name {
 		if !unicode.IsLetter(r) {
+			wordStarts[len(letters)] = true
 			if nextWord == -1 {
 				nextWord = len(letters)
 			}
@@ -128,33 +135,93 @@ func landmarks(name string) ([]rune, int) {
 	if accent == -1 {
 		accent = len(letters) - 1
 	}
-	return letters, accent
+	return letters, accent, wordStarts
+}
+
+// A compound vowel occupies both axes. A final needs its own lower tier.
+func density(r rune) int {
+	if !hangul(r) {
+		return 0
+	}
+	score := 0
+	switch (r - '가') / 28 % 21 {
+	case 9, 10, 11, 14, 15, 16, 19:
+		score++
+	}
+	if (r-'가')%28 != 0 {
+		score++
+	}
+	return score
 }
 
 // When there is no word or script boundary, keep the center by default.
 // Prefer a distinctive interior syllable over reducing it to a rise or dip.
 func middle(letters []rune) int {
 	best := (len(letters) - 1) / 2
-	weight := func(r rune) int {
-		if !hangul(r) {
-			return 0
-		}
-		score := 0
-		switch (r - '가') / 28 % 21 {
-		case 9, 10, 11, 14, 15, 16, 19: // vowels spanning two axes
-			score++
-		}
-		if (r-'가')%28 != 0 {
-			score++
-		}
-		return score
-	}
 	for i := 1; i < len(letters)-1; i++ {
-		if weight(letters[i]) > weight(letters[best]) {
+		if density(letters[i]) > density(letters[best]) {
 			best = i
 		}
 	}
 	return best
+}
+
+// Never turn a distinguishing tick or a final into a bridge. Keep a
+// clear approach to a syllable that already needs both axes and a foot.
+func liftBetween(left, right rune) bool {
+	if !hangul(left) || !hangul(right) {
+		return hangul(left) != hangul(right)
+	}
+	if (left-'가')%28 != 0 || density(right) == 2 {
+		return true
+	}
+	switch (left - '가') / 28 % 21 {
+	case 0, 2, 9: // ㅏ ㅑ ㅘ
+		return true
+	}
+	return false
+}
+
+// Describe proportions without inferring a surname or dropping the entry.
+func composition(letters []rune, join int, separated bool) string {
+	last := len(letters) - 1
+	if last == 0 {
+		return "Use just this one letter. Preserve its interior space and invent no neighboring initials. "
+	}
+	for _, r := range letters {
+		if hangul(r) != hangul(letters[0]) {
+			return "Keep each script distinct within one balanced silhouette. "
+		}
+	}
+	if !hangul(letters[0]) {
+		if last == 1 && unicode.IsUpper(letters[0]) && unicode.IsUpper(letters[1]) {
+			return "Balance two initials as one quick monogram. Keep both recognizable. "
+		}
+		return "Give the opening capital room to turn, then settle into compact cursive with a light release. "
+	}
+
+	plan := "Korean autograph. Keep each vowel close to its own lead and each tick clear of the next stroke. "
+	if separated {
+		return plan + "Respect the word breaks. "
+	}
+	if last > 1 {
+		plan += "Use a light entry and focus on the middle and exit as a pair. "
+	}
+	// Only favor a uniquely dense gesture. Ties leave the balance to the artist.
+	first, end := density(letters[0]), density(letters[last])
+	center := -1
+	if last > 1 {
+		center = density(letters[join])
+	}
+	switch {
+	case first > max(center, end):
+		plan += "Leave more room at the entry. "
+	case center > max(first, end):
+		plan += "Leave more room at the middle. "
+	case end > max(first, center):
+		plan += "Leave more room at the exit. "
+	}
+	return plan
 }
 
 // Prefer the base of a final consonant, then a horizontal vowel.
@@ -186,19 +253,24 @@ func sweep(letters []rune, join int) string {
 		}
 	}
 	if len(letters) > 2 {
-		consider(join, "join")
+		consider(join, "middle")
 	}
 	if len(letters) > 1 {
 		consider(len(letters)-1, "exit")
 	}
-	consider(0, "entry")
-	return "For a long, shallow sweep to the right, extend " + target + ". No separate underline. "
+	// A low exit bar can finish the pair without dragging an earlier
+	// final underneath it.
+	if len(letters) != 2 || best == 0 {
+		consider(0, "entry")
+	}
+	return "For a long, shallow sweep to the right, extend " + target + " within its own gesture. Stop short of the next letter. "
 }
 
 // Pass at most three local gestures. Compress remaining letters into a single
 // rhythmic accent so long names don't become a row of tiny characters.
 func strokePlan(name, style string) string {
-	letters, accent := landmarks(name)
+	letters, accent, wordStarts := landmarks(name)
+	separated := len(wordStarts) > 0
 	last := len(letters) - 1
 	join := accent
 	if join == last {
@@ -207,7 +279,7 @@ func strokePlan(name, style string) string {
 	// Keep at most two literal initials. Move the second to an ambiguous
 	// interior corner only in a single unbroken Korean word.
 	koreanTrio := last > 1 && hangul(letters[0]) && hangul(letters[join]) && hangul(letters[last])
-	if koreanTrio && accent == last && openCorner(letters[join]) && len(letters) == len([]rune(name)) {
+	if koreanTrio && accent == last && openCorner(letters[join]) && !separated {
 		accent = join
 	}
 	cue := func(i int) string {
@@ -221,18 +293,25 @@ func strokePlan(name, style string) string {
 		}
 		return hint
 	}
-	plan := "Entry " + cue(0) + ". "
-	if last > 1 {
-		if koreanTrio {
-			plan = "Korean autograph. Shape the middle first. Join " + cue(join) +
-				". Keep its silhouette clear in the middle third, with a sliver of air on either side. " +
-				"On the left: " + plan + "On the right: "
-		} else {
-			plan += "Join " + cue(join) + ". "
+	plan := composition(letters, join, separated) + "Entry " + cue(0) + ". "
+	previous := 0
+	add := func(i int, position string) {
+		// Do not join across an omitted boundary. An uninterrupted Latin
+		// run can still flow through the compressed letters.
+		for k := previous + 1; k <= i; k++ {
+			if wordStarts[k] || liftBetween(letters[k-1], letters[k]) {
+				plan += "Lift before the " + strings.ToLower(position) + ". "
+				break
+			}
 		}
+		plan += position + " " + cue(i) + ". "
+		previous = i
+	}
+	if last > 1 {
+		add(join, "Middle")
 	}
 	if last > 0 {
-		plan += "Exit " + cue(last) + ". "
+		add(last, "Exit")
 	}
 	if last > 2 {
 		plan += connector(letters, join)
@@ -244,7 +323,7 @@ func strokePlan(name, style string) string {
 	return plan
 }
 
-// Reduce supporting letters to the rise and fall of the connecting line.
+// Reduce supporting letters to the rise and fall of the writing rhythm.
 func connector(letters []rune, join int) string {
 	var high, low bool
 	for i := 1; i < len(letters)-1; i++ {
@@ -267,23 +346,20 @@ func connector(letters []rune, join int) string {
 	}
 	switch {
 	case high && low:
-		return "Let the connector rise and dip. "
+		return "Let the rhythm rise and dip. "
 	case high:
-		return "Give the connector a gentle rise. "
+		return "Give the rhythm a gentle rise. "
 	case low:
-		return "Dip the connector below the body. "
+		return "Let the rhythm dip briefly. "
 	default:
-		return "Keep the connector low and shallow. "
+		return "Keep the rhythm low and shallow. "
 	}
 }
 
 func autographPrompt(name, style string) string {
-	link := "Lean, abbreviate and share strokes across the name, varying height and spacing. Allow natural pen lifts between turns. "
-	if len([]rune(name)) == 1 {
-		link = "Use just this one letter. Preserve its interior space and invent no neighboring initials. "
-	}
 	return "Draw ONE original handwritten stage autograph, like a quick personal signing with a fine black ink pen. " +
-		"Someone who knows the name should recognize traces of it. " + link +
+		"Someone who knows the name should recognize traces of it. Vary height and spacing in one balanced silhouette. " +
+		"Continue only where the pen naturally flows in the same direction. Otherwise lift and restart close by. No added bridges, separate underlines or tall spikes. " +
 		"Use these as local pen movements, never as print. " +
 		strokePlan(name, style) +
 		"Keep the letter body dominant. Each oval stays within its own letter, never enclosing another stroke group. No enclosing swoosh, tangled scribble, hearts, stars, faces, icons or extra writing. " +
