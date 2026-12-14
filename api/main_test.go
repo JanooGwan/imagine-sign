@@ -132,6 +132,47 @@ func TestKoreanMidnight(t *testing.T) {
 		t.Fatal("wrong day")
 	}
 }
+func TestModelFromServerFile(t *testing.T) {
+	s := setup(t)
+	received := make(chan string, 2)
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		if json.NewDecoder(r.Body).Decode(&body) != nil || body["quality"] != "medium" || body["size"] != "1536x1024" || body["output_format"] != "png" {
+			t.Error("unexpected image settings")
+		}
+		received <- fmt.Sprint(body["model"])
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	defer fake.Close()
+	s.generate = openAI(fake.URL)
+
+	i := sample()
+	for _, bad := range []string{"gpt-image-2.6-typo", "gpt-image-1", "fake-key"} {
+		enable(t, s, "OPENAI_IMAGE_MODEL="+bad)
+		check(t, get(s, "/api/quota"), 503)
+		check(t, post(s, i, clientID, origin), 503)
+	}
+	if _, err := os.Stat(s.state); !os.IsNotExist(err) || len(received) != 0 {
+		t.Fatal("invalid model consumed quota or reached provider")
+	}
+
+	// Each request reloads the file without restarting or resetting the daily limit.
+	enable(t, s, "OPENAI_IMAGE_MODEL = \"gpt-image-2.6-sunburst\"\n")
+	check(t, post(s, i, clientID, origin), 502)
+	if len(received) != 1 || <-received != "gpt-image-2.6-sunburst" {
+		t.Fatal("model override was ignored")
+	}
+	i.RequestID = "00000000-0000-4000-8000-000000000002"
+	enable(t, s, "OPENAI_IMAGE_MODEL=  ")
+	check(t, post(s, i, clientID, origin), 502)
+	if len(received) != 1 || <-received != "gpt-image-2.6-flare" {
+		t.Fatal("blank model did not restore default")
+	}
+	i.RequestID = "00000000-0000-4000-8000-000000000003"
+	enable(t, s, "")
+	check(t, post(s, i, clientID, origin), 429)
+}
+
 func TestImagesContractAndAlpha(t *testing.T) {
 	var original bytes.Buffer
 	pic := image.NewGray(image.Rect(0, 0, 1536, 1024))
@@ -151,7 +192,13 @@ func TestImagesContractAndAlpha(t *testing.T) {
 		fmt.Fprintf(w, `{"data":[{"b64_json":"%s"}]}`, base64.StdEncoding.EncodeToString(original.Bytes()))
 	}))
 	defer fake.Close()
-	data, err := openAI(fake.URL)(context.Background(), config{key: "fake-key"}, sample())
+	s := setup(t)
+	enable(t, s, "")
+	cfg, ok := settings(s.env)
+	if !ok {
+		t.Fatal("key-only settings must work")
+	}
+	data, err := openAI(fake.URL)(context.Background(), cfg, sample())
 	if err != nil {
 		t.Fatal(err)
 	}

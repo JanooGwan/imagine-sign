@@ -20,7 +20,7 @@ npm run preview -w web
 
 ## 선택형 AI 생성
 
-운영 VM에서는 [AI 설정](deploy/azure-vm.md#ai-설정)을 따르세요. 로컬에서 시험하려면 Go 1.26과 빌드된 웹 파일이 필요합니다. 루트에 `.env`가 없을 때만 [예시](.env.example)를 복사하고 `OPENAI_API_KEY`를 설정하세요. Vite와 정적 배포는 기본 생성만 지원합니다.
+운영 VM에서는 [AI 설정](deploy/azure-vm.md#ai-설정)을 따르세요. 로컬에서 시험하려면 Go 1.26과 빌드된 웹 파일이 필요합니다. 루트에 `.env`가 없을 때만 [예시](.env.example)를 복사하고 `OPENAI_API_KEY`를 설정하세요. `OPENAI_IMAGE_MODEL`을 생략하거나 비우면 `gpt-image-2.6-flare`를 사용합니다. `gpt-image-2.6-sunburst` 등 지원 모델을 지정하면 다음 요청부터 반영됩니다. Vite와 정적 배포는 기본 생성만 지원합니다.
 
 ```sh
 npm run build -w web

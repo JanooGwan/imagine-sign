@@ -30,7 +30,7 @@ type input struct {
 	RequestID string `json:"requestId"`
 }
 type config struct {
-	key             string
+	key, model      string
 	personal, total int
 }
 type generator func(context.Context, config, input) ([]byte, error)
@@ -72,13 +72,18 @@ func settings(path string) (config, bool) {
 		switch strings.TrimSpace(k) {
 		case "OPENAI_API_KEY":
 			c.key = v
+		case "OPENAI_IMAGE_MODEL":
+			c.model = v
 		case "GLOBAL_DAILY_LIMIT":
 			c.total, _ = strconv.Atoi(v)
 		case "CLIENT_DAILY_LIMIT":
 			c.personal, _ = strconv.Atoi(v)
 		}
 	}
-	return c, c.key != "" && c.personal > 0 && c.total > 0 && c.total <= 10000
+	if c.model == "" {
+		c.model = defaultImageModel
+	}
+	return c, supportedImageModel(c.model) && c.key != "" && c.personal > 0 && c.total > 0 && c.total <= 10000
 }
 
 type ledger struct {

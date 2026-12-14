@@ -11,13 +11,30 @@ import (
 	"net/http"
 )
 
+const defaultImageModel = "gpt-image-2.6-flare"
+
+// Reject typos and retired models before reserving a paid generation.
+// Keep in sync with the Images API models that accept 1536x1024, medium, PNG.
+func supportedImageModel(model string) bool {
+	switch model {
+	case defaultImageModel, "gpt-image-2.6-sunburst",
+		"gpt-image-2.5-flare", "gpt-image-2.5-flare-2026-09-08",
+		"gpt-image-2.5-sunburst", "gpt-image-2.5-sunburst-2026-09-08",
+		"gpt-image-2", "gpt-image-2-2026-04-21",
+		"gpt-image-1.5", "gpt-image-1-mini", "chatgpt-image-latest":
+		return true
+	default:
+		return false
+	}
+}
+
 var errImage = errors.New("invalid provider response")
 
 func openAI(endpoint string) generator {
 	client := http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	return func(ctx context.Context, c config, i input) ([]byte, error) {
 		prompt := autographPrompt(i.Name, i.Style)
-		body, _ := json.Marshal(map[string]any{"model": "gpt-image-2.6-flare", "prompt": prompt, "n": 1, "size": "1536x1024", "quality": "medium", "output_format": "png"})
+		body, _ := json.Marshal(map[string]any{"model": c.model, "prompt": prompt, "n": 1, "size": "1536x1024", "quality": "medium", "output_format": "png"})
 		req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(body))
 		if err != nil {
 			return nil, err

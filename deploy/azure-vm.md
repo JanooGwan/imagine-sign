@@ -56,15 +56,18 @@ python3 deploy/check-vm.py inky:ci
 
 ## AI 설정
 
-배포 스크립트가 실제 서비스 컨테이너에만 설정 디렉터리를 읽기 전용으로 연결한다. 서버는 매 API 요청마다 설정을 다시 읽는다. `sudo nano /etc/signpen/ai/.env`로 기존 파일을 열어 첫 줄의 등호 뒤에 키를 입력하고 저장한다. 나머지 두 줄은 선택 사항이다.
+배포 스크립트가 실제 서비스 컨테이너에만 설정 디렉터리를 읽기 전용으로 연결한다. 서버는 매 API 요청마다 설정을 다시 읽는다. `sudo nano /etc/signpen/ai/.env`로 기존 파일을 연다. AI를 켜려면 `OPENAI_API_KEY`만 설정하면 된다. 모델을 바꿀 때는 기존 키와 한도를 유지하고 `OPENAI_IMAGE_MODEL` 한 줄만 추가하거나 수정한다. 저장한 다음 요청부터 적용되며 재시작할 필요가 없다.
 
 ```dotenv
 OPENAI_API_KEY=
+OPENAI_IMAGE_MODEL=gpt-image-2.6-flare
 CLIENT_DAILY_LIMIT=2
 GLOBAL_DAILY_LIMIT=10
 ```
 
 - 파일 권한은 0640, 소유자는 0:65532로 유지한다. 키를 로그, 셸 명령, 채팅, CI, 프런트엔드 환경변수에 넣지 않는다. 키를 비우면 다음 요청부터 꺼진다. 설정 후 AI 탭을 다시 열어 남은 횟수를 확인한다. 이 조회는 유료 API를 호출하지 않으며 키 유효성도 검사하지 않는다.
-- [GPT-Image-2.6 Flare](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare)를 사용할 수 있는 결제 계정과 프로젝트 권한이 필요하다. 지역과 조직 인증 요건을 확인한다. [Images API](https://developers.openai.com/api/reference/resources/images/methods/generate)에 중간 품질 이미지 한 장을 요청한다. 실패해도 서버가 예약한 횟수는 복구하지 않는다. 자동 재시도는 없다.
+- 기본 모델은 `gpt-image-2.6-flare`다. 상세 표현을 비교하려면 `OPENAI_IMAGE_MODEL=gpt-image-2.6-sunburst`로 바꾼다. 값을 비우거나 해당 줄을 삭제하면 Flare로 돌아간다. [이미지 생성 가이드](https://developers.openai.com/api/docs/guides/image-generation)에서 모델별 특성과 비용을 확인한다.
+- [서버 지원 목록](../api/images.go)에 없는 값은 한도 차감이나 외부 호출 전에 AI 기능을 끈다. 올바른 값으로 저장하면 다시 켜진다. 모델을 바꿔도 사용 횟수는 유지된다.
+- 선택한 모델을 사용할 수 있는 결제 계정과 프로젝트 권한이 필요하다. 지역과 조직 인증 요건을 확인한다. [Images API](https://developers.openai.com/api/reference/resources/images/methods/generate)에 중간 품질 이미지 한 장을 요청한다. 실패해도 서버가 예약한 횟수는 복구하지 않는다. 자동 재시도는 없다.
 - 한국 자정에 한도를 갱신한다. 브라우저 저장소를 지우면 브라우저 한도는 우회할 수 있다. 전체 한도는 VM의 `/var/lib/signpen/quota/quota.json`에 유지되므로 삭제하지 않는다. 금액 상한이 아니므로 OpenAI 사용량도 확인한다.
 - 도메인 변경 시 Caddy, 상태 검사와 함께 [서버 시작 옵션](../Dockerfile)의 `-origin`도 실제 HTTPS 출처로 변경한다.
