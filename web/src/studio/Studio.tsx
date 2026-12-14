@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { normalizeName } from '@inky/shared/name'
 import type { Locale, Style, Vector } from '@inky/shared/types'
 import { openImage, png, save, svg } from '../ink/export'
-import { AIImage, AIOptions, useAI } from './ai'
+import { AIExample, AIImage, AIOptions, useAI } from './ai'
 import { copy, type Copy } from './copy'
 import { initialState, reduce, type Step } from './state'
 import { Arrow, Binding, Mascot, Sample, Seal, Signature, Sparkle, Symbol, Underline } from './Artwork'
@@ -249,9 +249,9 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
         }}>
         {ai ? <div className="ai-preview">
           {image.work ? <AIImage file={image.work.file} alt={text.signature} /> :
-            !image.pending && !image.error && <Sample korean={locale === 'ko'} label={text.example} />}
+            !image.pending && !image.error && <AIExample style={style} label={text.example} />}
           {(image.pending || image.error || image.work) && <p role="status">{image.pending ? text.drawing : image.error ? text[image.error]
-            : image.work ? text[image.work.style] + ' · ' + text.spelling : ''}</p>}
+            : image.work ? text[image.work.style] + ' · ' + text.gesture[image.work.style] : ''}</p>}
         </div> : <>
         <button className="prev" aria-label={text.previous} disabled={!vector} onClick={() => move(-1)}><Arrow /></button>
         {vector
