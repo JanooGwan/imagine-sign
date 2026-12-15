@@ -120,7 +120,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
     dispatch({ type: 'step', step: next })
   }
 
-  async function generate(confirmed = false) {
+  async function generate(confirmed = false, guide = false) {
     if (composing.current) return
     setRejectedPaste(false)
     const name = normalizeName(raw)
@@ -136,7 +136,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
         return
       }
       setOptions(false)
-      void image.create(name, style)
+      void image.create(name, style, guide)
     }
     go('result')
     if (works || status === 'loading') {
@@ -251,6 +251,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
           {image.work ? <AIImage file={image.work.file} alt={text.signature} /> :
             !image.pending && !image.error && <AIExample style={style} label={text.example} />}
           {(image.pending || image.error || image.work) && <p role="status">{image.pending ? text.drawing : image.error ? text[image.error]
+            : image.work?.fallback ? text.guideFallback
             : image.work ? text[image.work.style] + ' · ' + text.gesture[image.work.style] : ''}</p>}
         </div> : <>
         <button className="prev" aria-label={text.previous} disabled={!vector} onClick={() => move(-1)}><Arrow /></button>
@@ -277,7 +278,8 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
       <button className="link change" onClick={() => history.back()}>{text.change}<Underline /></button>
     </section>
     {ai && options && image.quota && <AIOptions text={text} quota={image.quota} style={style}
-      choose={setStyle} submit={() => void generate(true)} close={() => setOptions(false)} />}
+      canGuide={/^[가-힣]{1,4}$/.test(normalizeName(raw) ?? '')}
+      choose={setStyle} submit={guide => void generate(true, guide)} close={() => setOptions(false)} />}
     {step === 'save' && artwork &&
       <SaveDialog text={text} vector={artwork} filename={ai ? 'signpen-ai' : `signpen-${mode}-0${index + 1}`} close={() => history.back()} />}
   </main>

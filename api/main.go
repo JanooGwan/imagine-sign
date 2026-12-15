@@ -28,6 +28,7 @@ type input struct {
 	Style     string `json:"style"`
 	Day       string `json:"day"`
 	RequestID string `json:"requestId"`
+	Guide     bool   `json:"guide,omitempty"`
 }
 type config struct {
 	key, model      string
@@ -199,7 +200,7 @@ func (s *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(w, 413, "TOO_LARGE")
 		return
 	}
-	if err != nil || !uuid.MatchString(i.RequestID) || !namePattern.MatchString(i.Name) || len([]rune(i.Name)) > 24 || styles[i.Style] == "" {
+	if err != nil || !uuid.MatchString(i.RequestID) || !namePattern.MatchString(i.Name) || len([]rune(i.Name)) > 24 || styles[i.Style] == "" || (i.Guide && !guideName.MatchString(i.Name)) {
 		fail(w, 400, "INVALID")
 		return
 	}
@@ -221,7 +222,9 @@ func (s *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(w, 504, "TIMEOUT")
 		return
 	}
-	if err != nil {
+	if errors.Is(err, errGuide) && i.Guide && len(data) > 0 {
+		w.Header().Set("X-SignPen-Result", "guide")
+	} else if err != nil {
 		fail(w, 502, "PROVIDER")
 		return
 	}

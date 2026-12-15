@@ -313,6 +313,11 @@ dialog p { margin: 12px 0; text-wrap: balance; word-break: keep-all }
 .ai-preview p:only-child { top: 50%; transform: translateY(-50%) }
 .ai-options { width: min(92vw, 440px); padding: 24px 18px 15px }
 .ai-options h2 { font-size: 1.35em }
+.guide-option {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 44px; margin: 6px 0; font-size: .88em; color: #284c36; cursor: pointer;
+}
+.guide-option input { appearance: auto; min-width: 19px; min-height: 19px; accent-color: #31543d; cursor: pointer }
 .ai-options .notice { font: 15px/1.55 system-ui, sans-serif; text-wrap: pretty }
 .ai-options .style-hint { font-size: .88em; color: #415544; margin: 8px 0 }
 .ai-options summary { font: 14px/1.5 system-ui, sans-serif; cursor: pointer; text-decoration: underline; padding: 12px 0 }

@@ -16,7 +16,7 @@ function clientHeaders() {
 
 export function useAI(active: boolean) {
   const [quota, setQuota] = useState<Quota | null>()
-  const [work, setWork] = useState<{ file: Blob; style: Style }>()
+  const [work, setWork] = useState<{ file: Blob; style: Style; fallback: boolean }>()
   const [error, setError] = useState<'busy' | 'aiFailed' | 'changedDay'>()
   const [pending, setPending] = useState(false)
   const request = useRef<AbortController | null>(null)
@@ -55,7 +55,7 @@ export function useAI(active: boolean) {
     setError(undefined)
   }
 
-  async function create(name: string, style: Style) {
+  async function create(name: string, style: Style, guide: boolean) {
     if (!quota?.remaining || request.current) return
     const controller = new AbortController()
     request.current = controller
@@ -66,6 +66,7 @@ export function useAI(active: boolean) {
     let failure: 'busy' | 'aiFailed' | 'changedDay' = 'aiFailed'
     try {
       const input: AiInput = { name, style, day: quota.day, requestId: crypto.randomUUID() }
+      if (guide) input.guide = true
       const r = await fetch('/api/signatures', {
         method: 'POST', mode: 'same-origin', redirect: 'error', cache: 'no-store',
         headers: { ...clientHeaders(), 'Content-Type': 'application/json' },
@@ -79,7 +80,7 @@ export function useAI(active: boolean) {
       }
       const file = await r.blob()
       if (file.type !== 'image/png' || !file.size) throw new Error()
-      if (request.current === controller) setWork({ file, style })
+      if (request.current === controller) setWork({ file, style, fallback: r.headers.get('X-SignPen-Result') === 'guide' })
     } catch {
       if (request.current === controller) setError(failure)
     } finally {
@@ -120,10 +121,11 @@ export function AIExample({ style, label }: { style: Style; label?: string }) {
   </svg>
 }
 
-export function AIOptions({ text, quota, style, choose, submit, close }: {
+export function AIOptions({ text, quota, style, choose, submit, close, canGuide }: {
   text: Copy; quota: Quota; style: Style; choose: (s: Style) => void
-  submit: () => void; close: () => void
+  canGuide: boolean; submit: (guide: boolean) => void; close: () => void
 }) {
+  const [guide, setGuide] = useState(false)
   const ref = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const d = ref.current!
@@ -141,10 +143,14 @@ export function AIOptions({ text, quota, style, choose, submit, close }: {
     </div>
     <p className="style-hint" aria-live="polite">{text.gesture[style]}</p>
     <p>{text.left} {quota.remaining}</p>
-    <p className="notice" id="consent">{text.consent}</p>
+    {canGuide && <label className="guide-option">
+      <input type="checkbox" checked={guide} onChange={e => setGuide(e.target.checked)} aria-describedby="consent" />
+      {text.guide}
+    </label>}
+    <p className="notice" id="consent" aria-live="polite">{canGuide && guide ? text.guideConsent : text.consent}</p>
     <details><summary>{text.privacy}</summary><p className="notice">{text.retention}</p></details>
     {!quota.remaining && <p role="status">{text.reset} {new Date(quota.resetAt).toLocaleString()}</p>}
-    <button type="button" className="confirm-ai" onClick={submit} disabled={!quota.remaining}>{text.aiCreate}</button>
+    <button type="button" className="confirm-ai" onClick={() => submit(canGuide && guide)} disabled={!quota.remaining}>{text.aiCreate}</button>
     <button type="button" className="close" onClick={close}>{text.close}</button>
   </dialog>
 }

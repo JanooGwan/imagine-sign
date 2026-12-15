@@ -426,6 +426,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('status')).toContainText('귀엽게 · 둥근 획이 통통 튀듯 이어져요.')
     expect(sent).toHaveLength(1)
     expect(JSON.parse(sent[0])).toMatchObject({ name: '라온', style: 'cute' })
+    expect(JSON.parse(sent[0])).not.toHaveProperty('guide')
     await button(page, '필기체').click()
     await expect(page.getByRole('status')).toContainText('1 / 3')
     await button(page, 'AI').click()
@@ -465,4 +466,40 @@ test('exhausted AI quota blocks another attempt and leaves local generation avai
   await button(page, '디자인').click()
   await expect(page.getByRole('status')).toContainText('1 / 3')
   expect(posts).toBe(1)
+})
+
+test('a Hangul guide requires opt-in on each attempt and discloses a rejected edit', async ({ page }) => {
+  const sent: string[] = []
+  const image = await readFile('tests/fixtures/chromium-linux-entry-390.png')
+  await page.route('**/api/**', async route => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({ json: { remaining: 2, day: '2026-12-14', resetAt: new Date(Date.now()+60000).toISOString() } })
+    } else {
+      sent.push(route.request().postData()!)
+      await route.fulfill({ contentType: 'image/png', body: image, headers: { 'X-SignPen-Result': 'guide' } })
+    }
+  })
+  await visit(page, 390, 844, '/ko/')
+  const field = page.getByRole('textbox')
+  const toggle = page.getByRole('checkbox', { name: /밑그림/ })
+  await field.fill('피관우')
+  await button(page, 'AI').click()
+  await button(page, '스타일 선택').click()
+  await expect(toggle).toBeVisible()
+  await expect(toggle).not.toBeChecked()
+  await toggle.check()
+  await expect(page.getByRole('dialog')).toContainText('이름이 읽힐 수')
+  await button(page, '닫기').click()
+  await button(page, '스타일 선택').click()
+  await expect(toggle).not.toBeChecked()
+  await toggle.check()
+  expect(sent).toHaveLength(0)
+  await button(page, 'AI로 만들기').click()
+  await expect(page.getByRole('status')).toContainText('밑그림을 표시')
+  expect(sent).toHaveLength(1)
+  expect(JSON.parse(sent[0])).toMatchObject({ guide: true, style: 'neat' })
+  await button(page, '이름 바꾸기').click()
+  await field.fill('Q루')
+  await button(page, '스타일 선택').click()
+  await expect(toggle).toHaveCount(0)
 })
