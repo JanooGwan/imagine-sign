@@ -350,7 +350,7 @@ def prepare_storage():
     settings = CONFIG_DIR / ".env"
     if not settings.exists():
         with settings.open("x") as file:
-            file.write("OPENAI_API_KEY=\n")
+            file.write("AI_PROVIDER=openai\nOPENAI_API_KEY=\nGEMINI_API_KEY=\nANTHROPIC_API_KEY=\n")
     os.chown(settings, 0, 65532)
     settings.chmod(0o640)
     os.chown(QUOTA_DIR, 65532, 65532)
