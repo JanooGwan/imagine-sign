@@ -46,6 +46,7 @@ func newApp(env, state, origin string) *app {
 	return &app{env: env, state: state, origin: origin, generate: route(map[string]generator{
 		"openai": openAI("https://api.openai.com/v1/images/generations"),
 		"gemini": gemini("https://generativelanguage.googleapis.com/v1beta/interactions"),
+		"claude": claude("https://api.anthropic.com/v1/messages"),
 	})}
 }
 

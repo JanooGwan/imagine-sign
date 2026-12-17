@@ -51,6 +51,8 @@ func TestProviderSettings(t *testing.T) {
 		{append([]string{"AI_PROVIDER=gemini"}, keys...), true, "gemini", "gem", "gemini-nano-banana-3"},
 		{append([]string{"AI_PROVIDER=gemini", "GEMINI_IMAGE_MODEL=gemini-3-pro-image", "OPENAI_IMAGE_MODEL=typo"}, keys...), true, "gemini", "gem", "gemini-3-pro-image"},
 		{append([]string{"AI_PROVIDER=gemini", "GEMINI_IMAGE_MODEL=gpt-image-2"}, keys...), false, "", "", ""},
+		{append([]string{"AI_PROVIDER=claude"}, keys...), true, "claude", "ant", "claude-opus-5-5"},
+		{append([]string{"AI_PROVIDER=claude", "ANTHROPIC_MODEL='claude-sonnet-5-5'"}, keys...), true, "claude", "ant", "claude-sonnet-5-5"},
 		{append([]string{"AI_PROVIDER=other"}, keys...), false, "", "", ""},
 		// A missing key never falls back to another company.
 		{[]string{"AI_PROVIDER=gemini", "OPENAI_API_KEY=open"}, false, "", "", ""},

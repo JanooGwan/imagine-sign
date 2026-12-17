@@ -21,6 +21,7 @@ type provider struct {
 var providers = map[string]provider{
 	"openai": {"OPENAI_API_KEY", "OPENAI_IMAGE_MODEL", openAIModels},
 	"gemini": {"GEMINI_API_KEY", "GEMINI_IMAGE_MODEL", geminiModels},
+	"claude": {"ANTHROPIC_API_KEY", "ANTHROPIC_MODEL", claudeModels},
 }
 
 // Resolve only the selected provider. Never fall back to another company,
