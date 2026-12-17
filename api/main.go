@@ -28,10 +28,11 @@ type input struct {
 	Style     string `json:"style"`
 	Day       string `json:"day"`
 	RequestID string `json:"requestId"`
+	Provider  string `json:"provider"`
 }
 type config struct {
-	key, model      string
-	personal, total int
+	provider, key, model string
+	personal, total      int
 }
 type generator func(context.Context, config, input) ([]byte, error)
 type app struct {
@@ -42,7 +43,11 @@ type app struct {
 }
 
 func newApp(env, state, origin string) *app {
-	return &app{env: env, state: state, origin: origin, generate: openAI("https://api.openai.com/v1/images/generations")}
+	return &app{env: env, state: state, origin: origin, generate: route(map[string]generator{
+		"openai": openAI("https://api.openai.com/v1/images/generations"),
+		"gemini": gemini("https://generativelanguage.googleapis.com/v1beta/interactions"),
+		"claude": claude("https://api.anthropic.com/v1/messages"),
+	})}
 }
 
 var kst = time.FixedZone("KST", 9*3600)
@@ -59,6 +64,7 @@ func settings(path string) (config, bool) {
 	if err != nil {
 		return c, false
 	}
+	values := make(map[string]string)
 	for _, line := range strings.Split(string(data), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
@@ -69,21 +75,16 @@ func settings(path string) (config, bool) {
 			return c, false
 		}
 		v = strings.Trim(strings.TrimSpace(v), "'\"")
-		switch strings.TrimSpace(k) {
-		case "OPENAI_API_KEY":
-			c.key = v
-		case "OPENAI_IMAGE_MODEL":
-			c.model = v
+		k = strings.TrimSpace(k)
+		values[k] = v
+		switch k {
 		case "GLOBAL_DAILY_LIMIT":
 			c.total, _ = strconv.Atoi(v)
 		case "CLIENT_DAILY_LIMIT":
 			c.personal, _ = strconv.Atoi(v)
 		}
 	}
-	if c.model == "" {
-		c.model = defaultImageModel
-	}
-	return c, supportedImageModel(c.model) && c.key != "" && c.personal > 0 && c.total > 0 && c.total <= 10000
+	return c, c.choose(values) && c.personal > 0 && c.total > 0 && c.total <= 10000
 }
 
 type ledger struct {
@@ -166,7 +167,7 @@ func (s *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		reset := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, kst).UTC()
-		json.NewEncoder(w).Encode(map[string]any{"remaining": left, "day": day, "resetAt": reset})
+		json.NewEncoder(w).Encode(map[string]any{"remaining": left, "day": day, "resetAt": reset, "provider": c.provider})
 		return
 	}
 	if r.Method != "POST" || r.URL.Path != "/api/signatures" {
@@ -201,6 +202,14 @@ func (s *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil || !uuid.MatchString(i.RequestID) || !namePattern.MatchString(i.Name) || len([]rune(i.Name)) > 24 || styles[i.Style] == "" {
 		fail(w, 400, "INVALID")
+		return
+	}
+	// Consent names one company. Pages loaded before this field only named OpenAI.
+	if i.Provider == "" {
+		i.Provider = defaultProvider
+	}
+	if i.Provider != c.provider {
+		fail(w, 409, "PROVIDER_CHANGED")
 		return
 	}
 	if !s.busy.TryLock() {
