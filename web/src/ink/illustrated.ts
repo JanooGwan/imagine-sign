@@ -128,6 +128,13 @@ export function illustrated(name: string, motif: Motif, joinG: boolean): Vector 
     // G exits on its crossbar. Other letters have dots and crossbars after the body.
     const body = char === 'G' ? parts[1] : parts[0]
     const tip = body[body.length - 1]
+    // The small o leaves the pen high. Ease the next entry into its exit
+    // without shifting the baseline or closing the counter of a repeated o.
+    if (pen && name[i - 1] === 'o' && body[0].x === x) {
+      const lift = pen[pen.length - 1].y - body[0].y
+      const transition = Math.min(11, body.length - 1)
+      for (let j = 0; j < transition; j++) body[j].y += lift * (1 - j / transition) ** 2
+    }
     if (pen && distance(pen[pen.length - 1], body[0]) < .01) {
       pen.push(...body.slice(1))
     } else {
@@ -136,6 +143,10 @@ export function illustrated(name: string, motif: Motif, joinG: boolean): Vector 
     }
     for (const part of parts) if (part !== body) strokes.push(part)
     x = tip.x
+    if (char === 'N' && i < name.length - 1) {
+      x -= 24 * size
+      pen = undefined
+    }
     if (char === 'G' && !joined && i < name.length - 1) {
       x += 15 * size
       pen = undefined

@@ -45,3 +45,10 @@ it('preserves letters when switching motifs and provides both G entries', () => 
   expect(illustrated('Glo', 'none', false)).toEqual(base)
   expect(illustrated('Xo', 'none', false)).toEqual(illustrated('Xo', 'none', true))
 })
+
+it('joins the high exit of an o and lifts the pen after an open N', () => {
+  expect(illustrated('Woo', 'none', false).d).toHaveLength(1)
+  expect(illustrated('Neu', 'none', false).d).toHaveLength(2)
+  expect(illustrated('Gwee', 'none', true).d).toHaveLength(2)
+  expect(illustrated('Gwee', 'none', false).d).toHaveLength(3)
+})
