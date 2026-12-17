@@ -2,7 +2,7 @@ import type { Index, Locale, Mode, Trio } from '@inky/shared/types'
 
 type Basic = Exclude<Mode, 'ai'>
 type Works = Record<Basic, Trio>
-export type Step = 'input' | 'result' | 'save'
+export type Step = 'input' | 'result' | 'save' | 'illustrated'
 
 export type State = {
   raw: string
@@ -53,6 +53,7 @@ export function reduce(state: State, action: Action): State {
       return { ...state, mode: action.mode }
     case 'step':
       if (action.step !== 'input' && state.name === null) return { ...state, step: 'input' }
+      if (action.step === 'illustrated' && (!state.works || state.mode === 'ai')) return { ...state, step: 'result' }
       if (action.step === 'save' && (!state.works && state.mode !== 'ai')) return { ...state, step: 'result' }
       return { ...state, step: action.step }
     case 'move': {

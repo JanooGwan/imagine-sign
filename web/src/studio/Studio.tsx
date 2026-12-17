@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { normalizeName } from '@inky/shared/name'
 import type { Locale, Style, Vector } from '@inky/shared/types'
-import { openImage, png, save, svg } from '../ink/export'
+import { Downloads } from './Downloads'
+import { IllustratedDialog } from './IllustratedDialog'
 import { AIExample, AIImage, AIOptions, useAI } from './ai'
 import { copy, type Copy } from './copy'
 import { initialState, reduce, type Step } from './state'
@@ -14,45 +15,17 @@ function SaveDialog({ text, vector, filename, close }: {
   close: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [file, setFile] = useState<Blob>()
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
-
   useLayoutEffect(() => {
     const element = dialog.current!
     element.showModal()
     return () => element.close()
   }, [])
 
-  async function download(format: 'png' | 'svg') {
-    setFailed(false)
-    setBusy(true)
-    setFile(undefined)
-    try {
-      const image = vector instanceof Blob ? vector : format === 'png' ? await png(vector) : new Blob([svg(vector)], { type: 'image/svg+xml' })
-      if (!dialog.current?.open) return
-      setFile(image)
-      save(image, filename + '.' + format)
-    } catch {
-      setFailed(true)
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return <dialog ref={dialog} aria-labelledby="save-title" aria-describedby="reminder"
     onCancel={event => { event.preventDefault(); close() }}>
     <h2 id="save-title">{text.save}</h2>
     <p id="reminder">{text.reminder}</p>
-    <div className="formats">
-      <button disabled={busy} onClick={() => download('png')}>PNG</button>
-      {!(vector instanceof Blob) && <button disabled={busy} onClick={() => download('svg')}>SVG</button>}
-    </div>
-    {busy && <p role="status">{text.saving}</p>}
-    {failed && <p role="alert">{text.failed}</p>}
-    {file && <button className="link" onClick={() => {
-      try { openImage(file) } catch { setFailed(true) }
-    }}>{text.open}<Underline /></button>}
+    <Downloads text={text} vector={vector} filename={filename} />
     <button className="close" onClick={close}>{text.close}</button>
   </dialog>
 }
@@ -74,6 +47,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
   const input = useRef<HTMLInputElement>(null)
   const result = useRef<HTMLElement>(null)
   const saveButton = useRef<HTMLButtonElement>(null)
+  const illustrateButton = useRef<HTMLButtonElement>(null)
   const composing = useRef(false)
   const touch = useRef<{ clientX: number; clientY: number } | null>(null)
   const previous = useRef(step)
@@ -99,6 +73,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
       input.current?.select()
     } else if (step === 'result') {
       if (previous.current === 'save') saveButton.current?.focus()
+      else if (previous.current === 'illustrated' && illustrateButton.current) illustrateButton.current.focus()
       else result.current?.focus()
     }
     previous.current = step
@@ -108,7 +83,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
     function restore(event: PopStateEvent) {
       setOptions(false)
       const step = event.state?.step
-      dispatch({ type: 'step', step: step === 'result' || step === 'save' ? step : 'input' })
+      dispatch({ type: 'step', step: step === 'result' || step === 'save' || step === 'illustrated' ? step : 'input' })
     }
     window.addEventListener('popstate', restore)
     return () => window.removeEventListener('popstate', restore)
@@ -274,10 +249,15 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
       <button ref={saveButton} className="action save" disabled={!artwork || (ai && image.pending)} onClick={() => go('save')}>
         <Seal />{text.save}
       </button>
+      {vector && <button ref={illustrateButton} className="link illustrate" onClick={() => go('illustrated')}>
+        <Sparkle />{text.illustrate}<Underline />
+      </button>}
       <button className="link change" onClick={() => history.back()}>{text.change}<Underline /></button>
     </section>
     {ai && options && image.quota && <AIOptions text={text} quota={image.quota} style={style}
       choose={setStyle} submit={() => void generate(true)} close={() => setOptions(false)} />}
+    {state.name && <IllustratedDialog key={state.revision} name={state.name} text={text}
+      open={step === 'illustrated'} close={() => history.back()} />}
     {step === 'save' && artwork &&
       <SaveDialog text={text} vector={artwork} filename={ai ? 'signpen-ai' : `signpen-${mode}-0${index + 1}`} close={() => history.back()} />}
   </main>
