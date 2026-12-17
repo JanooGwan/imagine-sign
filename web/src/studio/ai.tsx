@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AiInput, Quota, Style } from '@inky/shared/types'
-import type { Copy } from './copy'
+import { providerNames, type Copy } from './copy'
 
 let temporaryID: string | undefined
 function clientHeaders() {
@@ -14,10 +14,12 @@ function clientHeaders() {
   return { 'X-SignPen-Client': id }
 }
 
+type Failure = 'busy' | 'aiFailed' | 'changedDay' | 'changedProvider'
+
 export function useAI(active: boolean) {
   const [quota, setQuota] = useState<Quota | null>()
   const [work, setWork] = useState<{ file: Blob; style: Style }>()
-  const [error, setError] = useState<'busy' | 'aiFailed' | 'changedDay'>()
+  const [error, setError] = useState<Failure>()
   const [pending, setPending] = useState(false)
   const request = useRef<AbortController | null>(null)
   const serial = useRef(0)
@@ -29,7 +31,8 @@ export function useAI(active: boolean) {
         mode: 'same-origin', signal: AbortSignal.timeout(8000) })
       if (!r.ok) throw new Error()
       const data: Quota = await r.json()
-      if (!data.day || !Number.isInteger(data.remaining) || !Date.parse(data.resetAt)) throw new Error()
+      if (!data.day || !Number.isInteger(data.remaining) || !Date.parse(data.resetAt)
+        || !Object.hasOwn(providerNames, data.provider)) throw new Error()
       if (seq === serial.current) setQuota(data)
     } catch {
       if (seq === serial.current) setQuota(null)
@@ -63,9 +66,9 @@ export function useAI(active: boolean) {
     setError(undefined)
     setPending(true)
     const timeout = setTimeout(() => controller.abort(), 130000)
-    let failure: 'busy' | 'aiFailed' | 'changedDay' = 'aiFailed'
+    let failure: Failure = 'aiFailed'
     try {
-      const input: AiInput = { name, style, day: quota.day, requestId: crypto.randomUUID() }
+      const input: AiInput = { name, style, day: quota.day, requestId: crypto.randomUUID(), provider: quota.provider }
       const r = await fetch('/api/signatures', {
         method: 'POST', mode: 'same-origin', redirect: 'error', cache: 'no-store',
         headers: { ...clientHeaders(), 'Content-Type': 'application/json' },
@@ -75,6 +78,7 @@ export function useAI(active: boolean) {
         const { code } = await r.json()
         if (code === 'BUSY') failure = 'busy'
         if (code === 'DAY_CHANGED') failure = 'changedDay'
+        if (code === 'PROVIDER_CHANGED') failure = 'changedProvider'
         throw new Error()
       }
       const file = await r.blob()
@@ -141,8 +145,8 @@ export function AIOptions({ text, quota, style, choose, submit, close }: {
     </div>
     <p className="style-hint" aria-live="polite">{text.gesture[style]}</p>
     <p>{text.left} {quota.remaining}</p>
-    <p className="notice" id="consent">{text.consent}</p>
-    <details><summary>{text.privacy}</summary><p className="notice">{text.retention}</p></details>
+    <p className="notice" id="consent">{text.consent(providerNames[quota.provider])}</p>
+    <details><summary>{text.privacy}</summary><p className="notice">{text.retention[quota.provider]} {text.notStored}</p></details>
     {!quota.remaining && <p role="status">{text.reset} {new Date(quota.resetAt).toLocaleString()}</p>}
     <button type="button" className="confirm-ai" onClick={submit} disabled={!quota.remaining}>{text.aiCreate}</button>
     <button type="button" className="close" onClick={close}>{text.close}</button>

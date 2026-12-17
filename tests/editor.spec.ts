@@ -401,7 +401,7 @@ for (const width of [390, 1440]) {
       const request = route.request()
       requests.push(request.url())
       if (request.method() === 'GET') {
-        await route.fulfill({ json: { day: '2026-12-14', remaining: 2, resetAt: '2026-12-14T15:00:00Z' } })
+        await route.fulfill({ json: { day: '2026-12-14', remaining: 2, resetAt: '2026-12-14T15:00:00Z', provider: 'openai' } })
       } else {
         sent.push(request.postData()!)
         await route.fulfill({ contentType: 'image/png', body: image, headers: { 'X-SignPen-Remaining': '1' } })
@@ -425,7 +425,7 @@ for (const width of [390, 1440]) {
     await expect(page.locator('.ai-image')).toBeVisible()
     await expect(page.getByRole('status')).toContainText('귀엽게 · 둥근 획이 통통 튀듯 이어져요.')
     expect(sent).toHaveLength(1)
-    expect(JSON.parse(sent[0])).toMatchObject({ name: '라온', style: 'cute' })
+    expect(JSON.parse(sent[0])).toMatchObject({ name: '라온', style: 'cute', provider: 'openai' })
     await button(page, '필기체').click()
     await expect(page.getByRole('status')).toContainText('1 / 3')
     await button(page, 'AI').click()
@@ -447,7 +447,7 @@ test('exhausted AI quota blocks another attempt and leaves local generation avai
   await page.route('**/api/**', async route => {
     if (route.request().method() === 'GET') {
       await route.fulfill({ json: { day: '2026-12-14', remaining: posts ? 0 : 1,
-        resetAt: new Date(Date.now() + 60000).toISOString() } })
+        resetAt: new Date(Date.now() + 60000).toISOString(), provider: 'openai' } })
     } else {
       posts++
       await route.fulfill({ status: 429, json: { code: 'LIMIT' } })
@@ -465,4 +465,33 @@ test('exhausted AI quota blocks another attempt and leaves local generation avai
   await button(page, '디자인').click()
   await expect(page.getByRole('status')).toContainText('1 / 3')
   expect(posts).toBe(1)
+})
+
+test('AI consent names the active provider and asks again after it changes', async ({ page }) => {
+  let provider = 'gemini'
+  const sent: string[] = []
+  await page.route('**/api/**', async route => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({ json: { day: '2026-12-14', remaining: 2, provider,
+        resetAt: new Date(Date.now() + 60000).toISOString() } })
+    } else {
+      sent.push(route.request().postDataJSON().provider)
+      provider = 'claude'
+      await route.fulfill({ status: 409, json: { code: 'PROVIDER_CHANGED' } })
+    }
+  })
+  await visit(page, 1440, 900, '/ko/')
+  await page.getByRole('textbox').fill('라온')
+  await button(page, 'AI').click()
+  await button(page, '스타일 선택').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Google Gemini로 보내요')
+  await expect(dialog).not.toContainText('OpenAI')
+  await dialog.locator('summary').click()
+  await expect(dialog).toContainText('55일')
+  await button(page, 'AI로 만들기').click()
+  await expect(page.getByText('AI 서비스가 바뀌었어요.')).toBeVisible()
+  await button(page, '스타일 선택').click()
+  await expect(dialog).toContainText('Anthropic Claude로 보내요')
+  expect(sent).toEqual(['gemini'])
 })

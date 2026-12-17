@@ -21,7 +21,7 @@ import (
 const clientID = "00000000-0000-4000-8000-000000000001"
 const origin = "https://signpen.r-e.kr"
 
-func sample() input { return input{"김하늘", "cute", today(time.Now()), clientID} }
+func sample() input { return input{"김하늘", "cute", today(time.Now()), clientID, "openai"} }
 func post(s *app, i input, id, site string) *httptest.ResponseRecorder {
 	data, _ := json.Marshal(i)
 	req := httptest.NewRequest("POST", "/api/signatures", bytes.NewReader(data))
