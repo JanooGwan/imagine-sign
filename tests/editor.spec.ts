@@ -495,3 +495,24 @@ test('AI consent names the active provider and asks again after it changes', asy
   await expect(dialog).toContainText('Anthropic Claude로 보내요')
   expect(sent).toEqual(['gemini'])
 })
+
+test('AI keeps a valid browser ID and replaces one the server would reject', async ({ page }) => {
+  const seen: string[] = []
+  await page.route('**/api/quota', async route => {
+    seen.push(route.request().headers()['x-signpen-client'])
+    await route.fulfill({ json: { day: '2026-12-14', remaining: 2, provider: 'openai',
+      resetAt: new Date(Date.now() + 60000).toISOString() } })
+  })
+  const valid = '12345678-1234-4234-8234-123456789abc'
+  for (const saved of [valid, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa']) {
+    await visit(page, 1440, 900, '/ko/')
+    await page.evaluate(id => localStorage.setItem('signpen-client', id), saved)
+    await page.getByRole('textbox').fill('라온')
+    await button(page, 'AI').click()
+    await expect(page.getByText('오늘 남은 횟수 2')).toBeVisible()
+  }
+  expect(seen[0]).toBe(valid)
+  // Same rule as api/main.go.
+  expect(seen[1]).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/)
+  expect(await page.evaluate(() => localStorage.getItem('signpen-client'))).toBe(seen[1])
+})

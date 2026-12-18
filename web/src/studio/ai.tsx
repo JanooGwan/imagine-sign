@@ -3,12 +3,14 @@ import type { AiInput, Quota, Style } from '@inky/shared/types'
 import { providerNames, type Copy } from './copy'
 
 let temporaryID: string | undefined
+// Keep in sync with the ID rule in api/main.go, or a saved ID fails every request.
+const validID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/
 function clientHeaders() {
   const key = 'signpen-client'
   let id = temporaryID ??= crypto.randomUUID()
   try {
     const saved = localStorage.getItem(key)
-    if (saved && /^[a-f0-9-]{36}$/.test(saved)) id = saved
+    if (saved && validID.test(saved)) id = saved
     else localStorage.setItem(key, id)
   } catch { /* A private browser can still use a tab-scoped ID. */ }
   return { 'X-SignPen-Client': id }
