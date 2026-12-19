@@ -91,3 +91,25 @@ func TestDrawnStrokesFitCanvas(t *testing.T) {
 		}
 	}
 }
+
+func TestPenSamplesAreDrawable(t *testing.T) {
+	parts := strings.Split(penSamples, `{"strokes"`)
+	if len(parts) != 4 {
+		t.Fatal("expected three references")
+	}
+	for _, part := range parts[1:] {
+		var plan struct {
+			Strokes []struct{ Points []penPoint }
+		}
+		if err := json.NewDecoder(strings.NewReader(`{"strokes"` + part)).Decode(&plan); err != nil {
+			t.Fatal(err)
+		}
+		var strokes [][]penPoint
+		for _, stroke := range plan.Strokes {
+			strokes = append(strokes, stroke.Points)
+		}
+		if _, err := drawStrokes(strokes); err != nil {
+			t.Error(err)
+		}
+	}
+}
