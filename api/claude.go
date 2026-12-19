@@ -23,7 +23,7 @@ const strokeFormat = " Output the drawing as pen strokes on a canvas 1536 wide a
 	"Each stroke is one continuous pen movement in writing order. Start a new stroke only where the pen lifts. " +
 	"A smooth curve passes through its points in order, so use 6 to 30 points per stroke, closer together on tight turns. Turn corners with two or three close points of even width, never a repeated point. " +
 	"w is the pen width there, from 3 on tapered tips to 24 in the middle of heavy downstrokes, changing gradually and never jumping at a corner. " +
-	"Use at most 12 strokes. Plan the whole silhouette first so that letters sit on one shared line and overlap only where intended."
+	"Use at most 40 strokes. Plan the whole silhouette first so that letters sit on one shared line and overlap only where intended."
 
 func object(properties map[string]any, required ...string) map[string]any {
 	return map[string]any{"type": "object", "properties": properties, "required": required, "additionalProperties": false}
