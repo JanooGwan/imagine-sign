@@ -40,7 +40,7 @@ func claude(endpoint string) generator {
 	return func(ctx context.Context, c config, i input) ([]byte, error) {
 		body := map[string]any{
 			"model": c.model, "max_tokens": 16000,
-			"messages": []any{map[string]any{"role": "user", "content": autographPrompt(i.Name, i.Style) + strokeFormat}},
+			"messages": []any{map[string]any{"role": "user", "content": claudePrompt(i.Name, i.Style) + strokeFormat}},
 			"output_config": map[string]any{
 				"effort": "medium",
 				"format": map[string]any{"type": "json_schema", "schema": strokeSchema},

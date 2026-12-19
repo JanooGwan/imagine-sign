@@ -27,7 +27,7 @@ func TestClaudeContract(t *testing.T) {
 		json.Unmarshal(raw, &body)
 		if r.Header.Get("x-api-key") != "fake-key" || r.Header.Get("anthropic-version") != "2026-10-21" ||
 			body.Model != "claude-opus-5-5" || body.Output.Format.Type != "json_schema" ||
-			len(body.Messages) != 1 || !strings.Contains(body.Messages[0].Content, "ㄱ") || strings.Contains(string(raw), sample().Name) {
+			len(body.Messages) != 1 || !strings.Contains(body.Messages[0].Content, "김 = ㄱ + ㅣ + ㅁ, 하 = ㅎ + ㅏ, 늘 = ㄴ + ㅡ + ㄹ") {
 			t.Error("wrong payload")
 		}
 		json.NewEncoder(w).Encode(map[string]any{"stop_reason": stop, "content": []any{
