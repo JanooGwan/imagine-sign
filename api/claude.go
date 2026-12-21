@@ -22,8 +22,9 @@ type penPoint struct{ X, Y, W float64 }
 const strokeFormat = " Output the drawing as pen strokes on a canvas 1536 wide and 1024 high. x grows right, y grows down. " +
 	"Each stroke is one continuous pen movement in writing order. Start a new stroke only where the pen lifts. " +
 	"A smooth curve passes through its points in order, so use 6 to 30 points per stroke, closer together on tight turns. Repeat a point to make a sharp corner. " +
-	"w is the pen width there, from 3 on thin upstrokes and tapered tips to 16 on heavy downstrokes. " +
-	"Use at most 12 strokes. Plan the whole silhouette first so that letters sit on one shared line and overlap only where intended."
+	"w is the pen width there, mostly 3 to 6, up to 10 on the heaviest downstroke. " +
+	"Use at most 12 strokes. Plan the whole silhouette first. Run small letters together in one stroke where they flow, slanting forward rather than standing upright. " +
+	"Draw the long line as one fast stroke and any small mark as its own short stroke."
 
 func object(properties map[string]any, required ...string) map[string]any {
 	return map[string]any{"type": "object", "properties": properties, "required": required, "additionalProperties": false}

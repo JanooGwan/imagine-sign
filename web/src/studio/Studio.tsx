@@ -120,7 +120,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
     dispatch({ type: 'step', step: next })
   }
 
-  async function generate(confirmed = false) {
+  async function generate(confirmed = false, spelling?: string) {
     if (composing.current) return
     setRejectedPaste(false)
     const name = normalizeName(raw)
@@ -136,7 +136,7 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
         return
       }
       setOptions(false)
-      void image.create(name, style)
+      void image.create(spelling ?? name, style)
     }
     go('result')
     if (works || status === 'loading') {
@@ -276,8 +276,8 @@ export function Studio({ initialLocale }: { initialLocale: Locale }) {
       </button>
       <button className="link change" onClick={() => history.back()}>{text.change}<Underline /></button>
     </section>
-    {ai && options && image.quota && <AIOptions text={text} quota={image.quota} style={style}
-      choose={setStyle} submit={() => void generate(true)} close={() => setOptions(false)} />}
+    {ai && options && image.quota && <AIOptions text={text} name={normalizeName(raw) ?? ''} quota={image.quota} style={style}
+      choose={setStyle} submit={spelling => void generate(true, spelling)} close={() => setOptions(false)} />}
     {step === 'save' && artwork &&
       <SaveDialog text={text} vector={artwork} filename={ai ? 'signpen-ai' : `signpen-${mode}-0${index + 1}`} close={() => history.back()} />}
   </main>

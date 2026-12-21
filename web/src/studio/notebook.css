@@ -320,6 +320,12 @@ dialog p { margin: 12px 0; text-wrap: balance; word-break: keep-all }
 .swatches button { font-size: clamp(17px,5vw,21px); padding: 7px 0; border: 1px dashed #948776; border-radius: 16px 12px }
 .swatches button[aria-pressed=true] { background: #d3dfce; border: 2px solid #425844 }
 .swatches svg { width: 76%; margin: 0 auto 6px }
+.latin { margin: 6px 0 }
+.latin label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 6px; cursor: pointer }
+.latin input[type=checkbox] { appearance: auto; min-width: 0; min-height: 0; width: 22px; height: 22px; margin: 0; accent-color: #29392f }
+.latin input:not([type]) { width: 100%; font: 22px/1.3 inherit; padding: 6px 10px; border: 1px dashed #948776; border-radius: 12px; background: transparent; color: inherit }
+.latin input[aria-invalid=true] { border: 2px solid #9a3b2c }
+.latin .notice { margin: 4px 0 0 }
 .confirm-ai { display: block; margin: 10px auto 0; padding: 9px 20px; border-radius: 45px 40px; background: #29392f; color: var(--paper) }
 .confirm-ai:disabled { background: #dbd6ce; color: #534a40 }
 @media (width < 960px) {

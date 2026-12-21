@@ -263,7 +263,7 @@ func sweep(letters []rune, join int) string {
 	if len(letters) != 2 || best == 0 {
 		consider(0, "entry")
 	}
-	return "For a long, shallow sweep to the right, extend " + target + " within its own gesture. Stop short of the next letter. "
+	return "For the one long line, extend " + target + " into a long, shallow sweep to the right. "
 }
 
 // Pass at most three local gestures. Compress remaining letters into a single
@@ -319,6 +319,8 @@ func strokePlan(name, style string) string {
 	plan += styles[style] + " "
 	if style == "bold" {
 		plan += sweep(letters, join)
+	} else {
+		plan += "Add one long, thin line that underlines or crosses the name, rising gently to the right beyond the letters. "
 	}
 	return plan
 }
@@ -359,9 +361,11 @@ func connector(letters []rune, join int) string {
 func autographPrompt(name, style string) string {
 	return "Draw ONE original handwritten stage autograph, like a quick personal signing with a fine black ink pen. " +
 		"Someone who knows the name should recognize traces of it. Vary height and spacing in one balanced silhouette. " +
-		"Continue only where the pen naturally flows in the same direction. Otherwise lift and restart close by. No added bridges, separate underlines or tall spikes. " +
+		"Continue only where the pen naturally flows in the same direction. Otherwise lift and restart close by. No lines filling the gaps between letters. " +
+		"Make the first letter clearly larger and freer. Let the rest run small, quick and partly abbreviated. Mostly thin, fast lines with generous white space. " +
 		"Use these as local pen movements, never as print. " +
 		strokePlan(name, style) +
-		"Keep the letter body dominant. Each oval stays within its own letter, never enclosing another stroke group. No enclosing swoosh, tangled scribble, hearts, stars, faces, icons or extra writing. " +
+		"Keep the letter body dominant. Each oval stays within its own letter, never enclosing another stroke group. " +
+		"You may add one small mark near the end, such as a tiny heart, star, sparkle or smile, smaller than a letter. No enclosing swoosh, tangled scribble, logos or extra writing. " +
 		"Natural pen pressure, thin upstrokes, subtly heavier downstrokes and tapered tips. Center on a pure white background, landscape, at least 10% clear margin on every side. No texture or shadow."
 }

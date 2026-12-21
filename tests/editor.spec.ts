@@ -516,3 +516,47 @@ test('AI keeps a valid browser ID and replaces one the server would reject', asy
   expect(seen[1]).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/)
   expect(await page.evaluate(() => localStorage.getItem('signpen-client'))).toBe(seen[1])
 })
+
+for (const width of [390, 1440]) {
+  test('AI can send an editable English spelling of a Korean name at ' + width, async ({ page }) => {
+    const sent: { name: string }[] = []
+    const image = await readFile('tests/fixtures/chromium-linux-entry-390.png')
+    await page.route('**/api/**', async route => {
+      if (route.request().method() === 'GET') {
+        await route.fulfill({ json: { day: '2026-12-14', remaining: 2, resetAt: '2026-12-14T15:00:00Z', provider: 'openai' } })
+      } else {
+        sent.push(route.request().postDataJSON())
+        await route.fulfill({ contentType: 'image/png', body: image })
+      }
+    })
+    await visit(page, width, 844, '/ko/')
+    await page.getByRole('textbox').fill('김하늘')
+    await button(page, 'AI').click()
+    await button(page, '스타일 선택').click({ timeout: 4000 })
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('checkbox', { name: '영문으로 쓰기' }).check()
+    const spelling = dialog.getByRole('textbox', { name: '영문 철자' })
+    await expect(spelling).toHaveValue('Kim Haneul')
+    await spelling.fill('Kim 하늘')
+    await expect(dialog).toContainText('영문으로 1~24자를 입력해 주세요.')
+    await expect(button(page, 'AI로 만들기')).toBeDisabled()
+    await spelling.fill('  Gim   Haneul ')
+    await expect(button(page, 'AI로 만들기')).toBeEnabled()
+    const box = await spelling.boundingBox()
+    expect(box!.x).toBeGreaterThanOrEqual(0)
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width)
+    await button(page, 'AI로 만들기').click()
+    await expect(page.locator('.ai-image')).toBeVisible()
+    expect(sent.map(s => s.name)).toEqual(['Gim Haneul'])
+  })
+}
+
+test('AI offers no English spelling for a name already in English letters', async ({ page }) => {
+  await page.route('**/api/**', route => route.fulfill({ json: { day: '2026-12-14', remaining: 2,
+    resetAt: '2026-12-14T15:00:00Z', provider: 'openai' } }))
+  await visit(page, 1440, 900, '/ko/')
+  await page.getByRole('textbox').fill('Luna Vale')
+  await button(page, 'AI').click()
+  await button(page, '스타일 선택').click()
+  await expect(page.getByRole('dialog').getByRole('checkbox')).toHaveCount(0)
+})

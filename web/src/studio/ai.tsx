@@ -1,6 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { AiInput, Quota, Style } from '@inky/shared/types'
+import { normalizeName } from '@inky/shared/name'
+import { romanize } from '@inky/shared/romanize'
 import { providerNames, type Copy } from './copy'
+
+// The server accepts the same pattern, so a valid spelling is sent as an English name.
+export function latinName(raw: string) {
+  const name = normalizeName(raw)
+  return name && /^[A-Za-z' -]+$/.test(name) ? name : null
+}
 
 let temporaryID: string | undefined
 // Keep in sync with the ID rule in api/main.go, or a saved ID fails every request.
@@ -126,11 +134,17 @@ export function AIExample({ style, label }: { style: Style; label?: string }) {
   </svg>
 }
 
-export function AIOptions({ text, quota, style, choose, submit, close }: {
-  text: Copy; quota: Quota; style: Style; choose: (s: Style) => void
-  submit: () => void; close: () => void
+export function AIOptions({ text, name, quota, style, choose, submit, close }: {
+  text: Copy; name: string; quota: Quota; style: Style; choose: (s: Style) => void
+  submit: (spelling?: string) => void; close: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const id = useId()
+  const korean = /[가-힣]/.test(name)
+  const [english, setEnglish] = useState(false)
+  const [spelling, setSpelling] = useState(() => romanize(name))
+  const valid = latinName(spelling)
+  const ready = quota.remaining > 0 && (!english || !!valid)
   useLayoutEffect(() => {
     const d = ref.current!
     d.showModal()
@@ -146,11 +160,20 @@ export function AIOptions({ text, quota, style, choose, submit, close }: {
       </button>)}
     </div>
     <p className="style-hint" aria-live="polite">{text.gesture[style]}</p>
+    {korean && <div className="latin">
+      <label><input type="checkbox" checked={english} onChange={e => setEnglish(e.target.checked)} /> {text.english}</label>
+      {english && <>
+        <label className="sr-only" htmlFor={id}>{text.spelling}</label>
+        <input id={id} value={spelling} maxLength={24} autoComplete="off" spellCheck={false} autoCapitalize="off"
+          aria-invalid={!valid} aria-describedby={id + '-hint'} onChange={e => setSpelling(e.target.value)} />
+        <p id={id + '-hint'} className="notice">{valid ? text.spellingHint : text.spellingInvalid}</p>
+      </>}
+    </div>}
     <p>{text.left} {quota.remaining}</p>
     <p className="notice" id="consent">{text.consent(providerNames[quota.provider])}</p>
     <details><summary>{text.privacy}</summary><p className="notice">{text.retention[quota.provider]} {text.notStored}</p></details>
     {!quota.remaining && <p role="status">{text.reset} {new Date(quota.resetAt).toLocaleString()}</p>}
-    <button type="button" className="confirm-ai" onClick={submit} disabled={!quota.remaining}>{text.aiCreate}</button>
+    <button type="button" className="confirm-ai" onClick={() => submit(english ? valid! : undefined)} disabled={!ready}>{text.aiCreate}</button>
     <button type="button" className="close" onClick={close}>{text.close}</button>
   </dialog>
 }
