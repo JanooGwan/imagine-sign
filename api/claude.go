@@ -150,7 +150,7 @@ func between(a, b penPoint, t float64) penPoint {
 func smooth(points []penPoint) []penPoint {
 	line := make([]penPoint, 0, len(points)*12)
 	for i, p := range points {
-		p.W = min(30, max(2, p.W))
+		p.W = min(14, max(2, p.W))
 		points[i] = p
 	}
 	// Even out pressure so a corner does not swell into a dot.

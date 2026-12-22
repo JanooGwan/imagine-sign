@@ -92,6 +92,23 @@ func TestDrawnStrokesFitCanvas(t *testing.T) {
 	}
 }
 
+func TestClaudePromptFollowsReferenceTraits(t *testing.T) {
+	for _, name := range []string{"라온별", "Mira Vale", "라온 Vale"} {
+		for style := range styles {
+			prompt := claudePrompt(name, style)
+			if strings.Count(prompt, "one long, thin line")+strings.Count(prompt, "For the one long line") != 1 {
+				t.Errorf("%s %s: want exactly one long line", name, style)
+			}
+			if !strings.Contains(prompt, "one small mark") || !strings.Contains(prompt, "first letter clearly larger") {
+				t.Errorf("%s %s: missing reference traits", name, style)
+			}
+			if strings.Contains(prompt, latinHabits) != strings.Contains(name, "Vale") || strings.Contains(prompt, penHabits) != strings.Contains(name, "라온") {
+				t.Errorf("%s %s: wrong script habits", name, style)
+			}
+		}
+	}
+}
+
 func TestPenSamplesAreDrawable(t *testing.T) {
 	for style := range styles {
 		if len(penSamples[style]) == 0 || claudeStyles[style] == "" {
@@ -106,6 +123,11 @@ func TestPenSamplesAreDrawable(t *testing.T) {
 			}
 			var strokes [][]penPoint
 			for _, stroke := range plan.Strokes {
+				for _, p := range stroke.Points {
+					if p.W > 10 {
+						t.Errorf("%s: heavy stroke %v", style, p.W)
+					}
+				}
 				strokes = append(strokes, stroke.Points)
 			}
 			if _, err := drawStrokes(strokes); err != nil {
