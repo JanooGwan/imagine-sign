@@ -492,7 +492,7 @@ test('AI consent names the active provider and asks again after it changes', asy
   await button(page, 'AI로 만들기').click()
   await expect(page.getByText('AI 서비스가 바뀌었어요.')).toBeVisible()
   await button(page, '스타일 선택').click()
-  await expect(dialog).toContainText('Anthropic Claude로 보내요')
+  await expect(dialog).toContainText('입력한 이름과 스타일을 Anthropic Claude로 보내요')
   expect(sent).toEqual(['gemini'])
 })
 
