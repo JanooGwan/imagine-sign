@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./name": "./src/name.ts",
+    "./romanize": "./src/romanize.ts",
     "./types": "./src/types.ts"
   }
 }

@@ -392,3 +392,27 @@ func TestCornerUsesSecondInitial(t *testing.T) {
 		}
 	}
 }
+
+// Preferences from reviewed reference signatures: one long line and one
+// optional small mark in every style, with the bold line grown from a stroke.
+func TestLongLineAndSmallMark(t *testing.T) {
+	for _, name := range []string{"라온별", "Mira Vale", "별"} {
+		for style := range styles {
+			prompt := autographPrompt(name, style)
+			if strings.Count(prompt, "long line") != 1 && strings.Count(prompt, "long, thin line") != 1 {
+				t.Errorf("%s %s: want exactly one long line", name, style)
+			}
+			if (style == "bold") != strings.Contains(prompt, "For the one long line, extend") || (style == "bold") == strings.Contains(prompt, "long, thin line") {
+				t.Errorf("%s %s: bold extends a stroke, others draw a separate line", name, style)
+			}
+			if !strings.Contains(prompt, "one small mark") || !strings.Contains(prompt, "first letter clearly larger") {
+				t.Errorf("%s %s: missing reference traits", name, style)
+			}
+			for _, retired := range []string{"separate underlines", "hearts, stars, faces"} {
+				if strings.Contains(prompt, retired) {
+					t.Errorf("%s %s: still bans %q", name, style, retired)
+				}
+			}
+		}
+	}
+}
