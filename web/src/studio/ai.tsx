@@ -170,7 +170,7 @@ export function AIOptions({ text, name, quota, style, choose, submit, close }: {
       </>}
     </div>}
     <p>{text.left} {quota.remaining}</p>
-    <p className="notice" id="consent">{text.consent(providerNames[quota.provider])}</p>
+    <p className="notice" id="consent">{text.consent(quota.provider)}</p>
     <details><summary>{text.privacy}</summary><p className="notice">{text.retention[quota.provider]} {text.notStored}</p></details>
     {!quota.remaining && <p role="status">{text.reset} {new Date(quota.resetAt).toLocaleString()}</p>}
     <button type="button" className="confirm-ai" onClick={() => submit(english ? valid! : undefined)} disabled={!ready}>{text.aiCreate}</button>

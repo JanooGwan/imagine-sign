@@ -21,9 +21,9 @@ type penPoint struct{ X, Y, W float64 }
 // Claude cannot return images, so it plans pen strokes and the server draws them.
 const strokeFormat = " Output the drawing as pen strokes on a canvas 1536 wide and 1024 high. x grows right, y grows down. " +
 	"Each stroke is one continuous pen movement in writing order. Start a new stroke only where the pen lifts. " +
-	"A smooth curve passes through its points in order, so use 6 to 30 points per stroke, closer together on tight turns. Repeat a point to make a sharp corner. " +
-	"w is the pen width there, mostly 3 to 6, up to 10 on the heaviest downstroke. " +
-	"Use at most 12 strokes. Plan the whole silhouette first. Run small letters together in one stroke where they flow, slanting forward rather than standing upright. " +
+	"A smooth curve passes through its points in order, so use 6 to 30 points per stroke, closer together on tight turns. Turn corners with two or three close points of even width, never a repeated point. " +
+	"w is the pen width there, mostly 3 to 6, up to 10 in the middle of the heaviest downstroke, changing gradually and never jumping at a corner. " +
+	"Use at most 40 strokes. Plan the whole silhouette first so that letters share one line and overlap only where intended. " +
 	"Draw the long line as one fast stroke and any small mark as its own short stroke."
 
 func object(properties map[string]any, required ...string) map[string]any {
@@ -41,7 +41,7 @@ func claude(endpoint string) generator {
 	return func(ctx context.Context, c config, i input) ([]byte, error) {
 		body := map[string]any{
 			"model": c.model, "max_tokens": 16000,
-			"messages": []any{map[string]any{"role": "user", "content": autographPrompt(i.Name, i.Style) + strokeFormat}},
+			"messages": []any{map[string]any{"role": "user", "content": claudePrompt(i.Name, i.Style) + strokeFormat}},
 			"output_config": map[string]any{
 				"effort": "medium",
 				"format": map[string]any{"type": "json_schema", "schema": strokeSchema},
@@ -146,12 +146,20 @@ func between(a, b penPoint, t float64) penPoint {
 	return penPoint{a.X + (b.X-a.X)*t, a.Y + (b.Y-a.Y)*t, a.W + (b.W-a.W)*t}
 }
 
-// Catmull-Rom curves pass through every point. Repeated points keep corners.
+// Catmull-Rom curves pass through every point. Close points keep corners.
 func smooth(points []penPoint) []penPoint {
 	line := make([]penPoint, 0, len(points)*12)
 	for i, p := range points {
-		p.W = min(24, max(2, p.W))
+		p.W = min(14, max(2, p.W))
 		points[i] = p
+	}
+	// Even out pressure so a corner does not swell into a dot.
+	widths := make([]float64, len(points))
+	for i := range points {
+		widths[i] = (points[max(0, i-1)].W + 2*points[i].W + points[min(len(points)-1, i+1)].W) / 4
+	}
+	for i := range points {
+		points[i].W = widths[i]
 	}
 	for i := range points {
 		if i == 0 {
@@ -168,6 +176,7 @@ func smooth(points []penPoint) []penPoint {
 			t := n / pieces
 			p := between(p1, p2, t)
 			p.X, p.Y = curve(p0.X, p1.X, p2.X, p3.X, t), curve(p0.Y, p1.Y, p2.Y, p3.Y, t)
+			p.W = p1.W + (p2.W-p1.W)*t*t*(3-2*t) // ease, or outlines look faceted
 			line = append(line, p)
 		}
 	}

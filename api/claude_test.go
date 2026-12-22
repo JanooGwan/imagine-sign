@@ -27,7 +27,7 @@ func TestClaudeContract(t *testing.T) {
 		json.Unmarshal(raw, &body)
 		if r.Header.Get("x-api-key") != "fake-key" || r.Header.Get("anthropic-version") != "2026-10-21" ||
 			body.Model != "claude-opus-5-5" || body.Output.Format.Type != "json_schema" ||
-			len(body.Messages) != 1 || !strings.Contains(body.Messages[0].Content, "ㄱ") || strings.Contains(string(raw), sample().Name) {
+			len(body.Messages) != 1 || !strings.Contains(body.Messages[0].Content, "김 = ㄱ + ㅣ + ㅁ, 하 = ㅎ + ㅏ, 늘 = ㄴ + ㅡ + ㄹ") {
 			t.Error("wrong payload")
 		}
 		json.NewEncoder(w).Encode(map[string]any{"stop_reason": stop, "content": []any{
@@ -88,6 +88,51 @@ func TestDrawnStrokesFitCanvas(t *testing.T) {
 	} {
 		if _, err := drawStrokes(bad); err == nil {
 			t.Error("accepted an invalid plan")
+		}
+	}
+}
+
+func TestClaudePromptFollowsReferenceTraits(t *testing.T) {
+	for _, name := range []string{"라온별", "Mira Vale", "라온 Vale"} {
+		for style := range styles {
+			prompt := claudePrompt(name, style)
+			if strings.Count(prompt, "one long, thin line")+strings.Count(prompt, "For the one long line") != 1 {
+				t.Errorf("%s %s: want exactly one long line", name, style)
+			}
+			if !strings.Contains(prompt, "one small mark") || !strings.Contains(prompt, "first letter clearly larger") {
+				t.Errorf("%s %s: missing reference traits", name, style)
+			}
+			if strings.Contains(prompt, latinHabits) != strings.Contains(name, "Vale") || strings.Contains(prompt, penHabits) != strings.Contains(name, "라온") {
+				t.Errorf("%s %s: wrong script habits", name, style)
+			}
+		}
+	}
+}
+
+func TestPenSamplesAreDrawable(t *testing.T) {
+	for style := range styles {
+		if len(penSamples[style]) == 0 || claudeStyles[style] == "" {
+			t.Errorf("%s has no references", style)
+		}
+		for _, sample := range penSamples[style] {
+			var plan struct {
+				Strokes []struct{ Points []penPoint }
+			}
+			if err := json.Unmarshal([]byte(sample[strings.Index(sample, "{"):]), &plan); err != nil {
+				t.Fatal(err)
+			}
+			var strokes [][]penPoint
+			for _, stroke := range plan.Strokes {
+				for _, p := range stroke.Points {
+					if p.W > 10 {
+						t.Errorf("%s: heavy stroke %v", style, p.W)
+					}
+				}
+				strokes = append(strokes, stroke.Points)
+			}
+			if _, err := drawStrokes(strokes); err != nil {
+				t.Error(style, err)
+			}
 		}
 	}
 }

@@ -15,14 +15,16 @@ export const copy = {
     unavailable: '이 버전에서는 AI 기능을 사용할 수 없어요.',
     pick: '스타일 선택', neat: '단정하게', bold: '화려하게', cute: '귀엽게',
     aiCreate: 'AI로 만들기', left: '오늘 남은 횟수', reset: '다음 충전',
-    consent: (ai: string) => `SignPen이 이름에서 뽑은 초성이나 이니셜, 획의 모양과 스타일을 ${ai}로 보내요. 생성 요청 후에는 실패해도 1회가 차감돼요.`,
+    consent: (ai: Provider) => ai === 'claude'
+      ? `SignPen이 입력한 이름과 스타일을 ${providerNames[ai]}로 보내요. 생성 요청 후에는 실패해도 1회가 차감돼요.`
+      : `SignPen이 이름에서 뽑은 초성이나 이니셜, 획의 모양과 스타일을 ${providerNames[ai]}로 보내요. 생성 요청 후에는 실패해도 1회가 차감돼요.`,
     english: '영문으로 쓰기', spelling: '영문 철자',
     spellingHint: '철자가 다르면 고쳐 주세요. 이 철자를 보내요.', spellingInvalid: '영문으로 1~24자를 입력해 주세요.',
     privacy: '개인정보와 보관 기간',
     retention: {
       openai: '획의 모양에서 이름을 짐작할 수도 있어요. 미국 등 해외에서 처리될 수 있어요. OpenAI는 안전 점검을 위해 입력과 결과를 일반적으로 최대 30일 보관할 수 있어요.',
       gemini: '획의 모양에서 이름을 짐작할 수도 있어요. 미국 등 해외에서 처리될 수 있어요. Google은 정책 위반을 확인하기 위해 입력과 결과를 일반적으로 55일 보관해요.',
-      claude: '획의 모양에서 이름을 짐작할 수도 있어요. 미국 등 해외에서 처리될 수 있어요. Anthropic은 입력과 결과를 일반적으로 30일 안에 삭제해요. 정책 위반 확인이나 법적 의무가 있으면 더 오래 보관할 수 있어요.',
+      claude: '미국 등 해외에서 처리될 수 있어요. Anthropic은 입력과 결과를 일반적으로 30일 안에 삭제해요. 정책 위반 확인이나 법적 의무가 있으면 더 오래 보관할 수 있어요.',
     } as Record<Provider, string>,
     notStored: 'SignPen은 이름과 이미지를 저장하지 않아요.',
     checking: '사용 횟수를 확인하고 있어요.', drawing: 'AI가 싸인을 그리고 있어요…',
@@ -50,14 +52,16 @@ export const copy = {
     unavailable: 'AI is unavailable in this version.',
     pick: 'CHOOSE STYLE', neat: 'Neat', bold: 'Bold', cute: 'Cute',
     aiCreate: 'CREATE WITH AI', left: 'Attempts left today', reset: 'Resets at',
-    consent: (ai: string) => `SignPen uses your name to send initials, stroke directions and style to ${ai}. Each submitted attempt counts, even if it fails.`,
+    consent: (ai: Provider) => ai === 'claude'
+      ? `SignPen sends the name you entered and the style to ${providerNames[ai]}. Each submitted attempt counts, even if it fails.`
+      : `SignPen uses your name to send initials, stroke directions and style to ${providerNames[ai]}. Each submitted attempt counts, even if it fails.`,
     english: 'Write in English letters', spelling: 'English spelling',
     spellingHint: 'Fix the spelling if needed. This spelling is sent.', spellingInvalid: 'Enter 1–24 English letters.',
     privacy: 'Privacy and retention',
     retention: {
       openai: 'Stroke shapes may reveal your name. OpenAI may process data abroad, including in the US, and generally retain inputs and results for up to 30 days for safety.',
       gemini: 'Stroke shapes may reveal your name. Google may process data abroad, including in the US, and generally retains inputs and results for 55 days to check for policy violations.',
-      claude: 'Stroke shapes may reveal your name. Anthropic may process data abroad, including in the US, and generally deletes inputs and results within 30 days. It may keep them longer to enforce its policies or comply with the law.',
+      claude: 'Anthropic may process data abroad, including in the US, and generally deletes inputs and results within 30 days. It may keep them longer to enforce its policies or comply with the law.',
     } as Record<Provider, string>,
     notStored: 'SignPen does not store names or images.',
     checking: 'Checking availability…', drawing: 'Drawing your signature…',
