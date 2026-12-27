@@ -30,10 +30,13 @@ func spelling(name string) string {
 // Cursive habits that keep each jamo readable. Coordinates need shapes, not adjectives.
 const penHabits = "Pen habits for Hangul: " +
 	"ㄱ is one stroke, a short top then a long curve falling to the lower left. ㄴ is one soft turn. ㄷ is a short top bar, then one ㄴ turn. " +
-	"ㄹ is one continuous zigzag like a soft 3 ending in a flat base. ㅁ is a short left side, then one rounded stroke around the top, right and bottom, small and soft, never a ruled box. " +
-	"ㅅ and ㅈ end in two spread legs. ㅇ is one quick slanted oval, closed at the top. ㅎ is a short dash, a bar, then its oval directly underneath. " +
-	"ㅣ and the stems of ㅏ and ㅓ are long slanted downstrokes, with the tick a short separate flick from the middle of the stem. " +
-	"ㅗ is a short downstroke landing on its bar. ㅜ is a bar with one drop, ㅠ a bar with two separate drops. ㅡ is one bar. "
+	"ㄹ is one continuous zigzag like a soft 3 ending in a flat base, with exactly two turns on the way down. ㅁ is one stroke: down the left side, back up, then around the top, right and bottom, small and soft, never a ruled box. " +
+	"ㅅ and ㅈ end in two spread legs, and the pen may bounce from the left leg into the right one. ㅇ is one quick slanted oval that starts and closes at its upper right. ㅎ is a short dash, a bar, then its oval directly underneath. " +
+	"ㅣ and the stems of ㅏ and ㅓ are long slanted downstrokes. The tick of ㅏ is a short separate flick to the right. The tick of ㅓ comes first and swings up into its stem. " +
+	"ㅗ is a short downstroke landing on its bar. ㅜ is a bar with one drop, ㅠ a bar with two separate drops. ㅡ is one bar. " +
+	"Joins inside a syllable: ㅇ or ㅎ closes and swings straight up into the top of a stem on its right. " +
+	"The tall stem of ㅣ, ㅏ or ㅓ may curve left at its foot and turn into the final below it without lifting. " +
+	"The drops of ㅜ and ㅠ never join a final, because ㄴ would then read as ㄹ. End each drop, lift, and draw the whole final below it as a new stroke. "
 
 // Cursive joins are the letterform in Latin script, unlike in Hangul.
 const latinHabits = "Write Latin letters as joined cursive: one large open capital, then small quick letters that flow in as few strokes as possible. Dot i and cross t afterwards. "
@@ -41,7 +44,7 @@ const latinHabits = "Write Latin letters as joined cursive: one large open capit
 // Every style has one long line. Bold grows it out of a letter, the others draw it separately.
 var claudeStyles = map[string]string{
 	"neat": "Style: soft and graceful, like an actor's signature. Slant about 8 degrees, round the turns and keep the pressure light and even. " +
-		"Add one long, thin line under the name, rising gently to the right beyond the letters. You may add one small mark near the end, such as a tiny heart, star, sparkle or smile. ",
+		"Add one long, thin line under the name, rising gently to the right beyond the letters. Add no hearts, stars or other marks. ",
 	"bold": "Style: fast and sharp, like a celebrity signing in two seconds. Give the first letter one very long stem or falling stroke. " +
 		"Slant 15 to 20 degrees on a climbing baseline, with clear contrast between thick and thin. " +
 		"For the one long line, extend the last low or horizontal stroke into a long tapered sweep to the right, with no separate underline. You may add one small mark near the end, such as a tiny heart, star, sparkle or smile. ",
@@ -56,8 +59,8 @@ func claudePrompt(name, style string) string {
 			"Draw every listed jamo once, with its correct shape and tick direction. " +
 			"Inside each syllable, a tall vowel sits right of the lead, a flat vowel sits below it, and a final sits underneath both. " +
 			penHabits +
-			"Let two Hangul strokes run together only inside one syllable, where the first ends near the start of the next and already heads that way. " +
-			"Otherwise lift the pen and restart close by. Never draw a line whose only job is to connect Hangul. "
+			"Write each syllable in two to four fast pen movements, using these joins wherever its jamo allow, with loose curves instead of print corners. " +
+			"Lift the pen between syllables. Where a join would hide a jamo or turn it into another one, lift and restart close by. "
 	}
 	if strings.ContainsFunc(name, func(r rune) bool { return unicode.IsLetter(r) && !hangul(r) }) {
 		p += latinHabits

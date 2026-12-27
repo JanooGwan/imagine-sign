@@ -99,7 +99,7 @@ func TestClaudePromptFollowsReferenceTraits(t *testing.T) {
 			if strings.Count(prompt, "one long, thin line")+strings.Count(prompt, "For the one long line") != 1 {
 				t.Errorf("%s %s: want exactly one long line", name, style)
 			}
-			if !strings.Contains(prompt, "one small mark") || !strings.Contains(prompt, "first letter clearly larger") {
+			if strings.Contains(prompt, "one small mark") != (style != "neat") || !strings.Contains(prompt, "first letter clearly larger") {
 				t.Errorf("%s %s: missing reference traits", name, style)
 			}
 			if strings.Contains(prompt, latinHabits) != strings.Contains(name, "Vale") || strings.Contains(prompt, penHabits) != strings.Contains(name, "라온") {
